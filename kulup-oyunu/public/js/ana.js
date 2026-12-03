@@ -13,7 +13,7 @@ import { Parcaciklar, kamyonModel, kenneyKamyon } from './efektler.js';
 import { Ses } from './ses.js';
 import { Arayuz, hash } from './arayuz.js';
 import { serbestBirak } from './bellek.js';
-import { VipAlan } from './vip.js';
+import { VipAlan, kisiEtiketi } from './vip.js';
 import { Canavar } from './canavar.js';
 import { KulupSeviye, SEVIYELER, seviyeHesapla } from './seviye.js';
 
@@ -86,7 +86,22 @@ const anaModel = isci('mini_male_e', { boy: 2.0 }) || insan({ boy: 1.3 });
 sahne.add(anaModel.kok);
 const ana = new Temizlikci(kulup, kir, anaModel, { hiz: 2.7, temizlemeYaricap: 1.5, temizlemeGucu: 1.25 });
 anaModel.kok.position.set(0, 0, 2);
-const anaEtiket = isimEtiketi('TEMİZLİKÇİ', '#ffe94a'); anaEtiket.position.y = 2.6; anaEtiket.scale.multiplyScalar(0.75); anaModel.kok.add(anaEtiket);
+// Temizlikçi seviyesi: temizledikçe tecrübe kazanır, hızlanır (gün içinde kalıcı)
+const TZ_ESIK = [0, 15, 40, 80, 140, 220, 330, 480, 680, 950, 1300, 1800, 2500];
+const bugunAnahtar = new Date().toISOString().slice(0, 10);
+const tz = (() => { try { const v = JSON.parse(localStorage.getItem('temizlikci') || '{}'); if (v.gun === bugunAnahtar) return v; } catch {} return { gun: bugunAnahtar, xp: 0 }; })();
+const tzSeviye = xp => { let l = 1; for (let i = 0; i < TZ_ESIK.length; i++) if (xp >= TZ_ESIK[i]) l = i + 1; return l; };
+let anaEtiket = null, tzSv = 0;
+function tzUygula(kutla) {
+  const sv = tzSeviye(tz.xp); if (sv === tzSv) return; tzSv = sv;
+  if (anaEtiket) serbestBirak(anaEtiket);
+  anaEtiket = isimEtiketi(sv > 1 ? `TEMİZLİKÇİ ★${sv}` : 'TEMİZLİKÇİ', '#ffe94a'); anaEtiket.position.y = 2.6; anaEtiket.scale.multiplyScalar(0.75); anaModel.kok.add(anaEtiket);
+  const k = Math.min(sv, 10) - 1;
+  ana.hiz = 2.7 * (1 + 0.035 * k); ana.temizlemeGucu = 1.25 * (1 + 0.06 * k);
+  if (!kutla) return;
+  for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 6; parca.yay(ana.x + Math.cos(a) * 0.9, 0.2 + i * 0.04, ana.z + Math.sin(a) * 0.9, Math.cos(a) * 0.5, 1.5, Math.sin(a) * 0.5, altin, 1.4, 0); }
+  ses.efekt('yardim'); arayuz.akis({ ad: '🧹' }, `🧹 Temizlikçi ★${sv} oldu, daha hızlı!`); ses.konus('temizlikci_seviye', 3, 8);
+}
 
 const yardimcilar = [];   // {ajan, bitis, cikiyor}
 const dansçilar = [];     // {ajan, hedef}
@@ -192,12 +207,27 @@ function temizYazilariGuncelle(dt) {
     sp.material.opacity = Math.min(1, sp.userData.omur * 2); if (sp.userData.omur <= 0) sp.visible = false;
   }
 }
-kir.silinince = k => { parca.patlama(k.x, 0.3, k.z, altin, 22, 2.5, 0.9, 3); ses.efekt('parlama'); if (k.maxHp >= 1.5) temizYazisi(k.x, k.z); };
+kir.silinince = k => {
+  parca.patlama(k.x, 0.3, k.z, altin, 22, 2.5, 0.9, 3); ses.efekt('parlama'); if (k.maxHp >= 1.5) temizYazisi(k.x, k.z);
+  tz.xp += Math.max(1, Math.round(k.maxHp)); tzUygula(true);
+  clearTimeout(tz.kayit); tz.kayit = setTimeout(() => { try { localStorage.setItem('temizlikci', JSON.stringify({ gun: tz.gun, xp: tz.xp })); } catch {} }, 3000);
+};
+tzUygula(false);
 kir.yereDusunce = k => {
   if (k.tur === 'donut') { S.sarsinti = 0.6; ses.efekt('gurultu'); parca.patlama(k.x, 0.4, k.z, new THREE.Color(0xd08a3a), 50, 6); }
   else if (k.tur === 'pasta') { ses.efekt('splat'); parca.patlama(k.x, 0.3, k.z, pembe, 40, 5); }
   else if (k.tur === 'poset' || k.tur === 'cop') { ses.efekt('splat'); S.sarsinti = Math.max(S.sarsinti, 0.15); }
   else if (k.tur === 'yaprak') parca.patlama(k.x, 0.2, k.z, new THREE.Color(0xff2b55), 12, 2);
+};
+
+// Hediyeyle gelen kirin üstünde gönderenin adı + fotoğrafı (kendi pisliğini ekranda görsün)
+let kirSahibi = null;
+kir.eklenince = k => {
+  const ks = kirSahibi;
+  if (!ks || ks.kullanildi || performance.now() > ks.bitis || !ks.kullanici?.ad) return;
+  if (kir.liste.reduce((n, x) => n + (x.etiket ? 1 : 0), 0) >= 8) return;
+  ks.kullanildi = true;
+  const e = kisiEtiketi(ks.kullanici, '#ff9ad8'); e.scale.set(3.6, 0.9, 1); e.position.y = 1.5; k.grup.add(e); k.etiket = e;
 };
 
 function oyuncuYakini() { const p = kulup.rastgeleBos({ x: ana.x, z: ana.z, yaricap: 3 }); return p; }
@@ -440,7 +470,7 @@ function hediyeGeldi(o) {
   if (saldiri) { ses.efekt('pop'); hediyeSonu(buyuk, etki); return; }
   const tekrar = (etki === 'robot' || etki === 'ekip' || etki === 'kamyon') ? Math.min(adet, 3) : adet;
   const gecikme = buyuk && S.odak?.led ? 2800 : 0;
-  for (let i = 0; i < tekrar; i++) setTimeout(() => ETKILER[etki]?.(kullanici), gecikme + i * (etki === 'kamyon' ? 11000 : 650));
+  for (let i = 0; i < tekrar; i++) setTimeout(() => { kirSahibi = ['robot', 'ekip', 'kamyon'].includes(etki) ? null : { kullanici, bitis: performance.now() + 2600 }; ETKILER[etki]?.(kullanici); }, gecikme + i * (etki === 'kamyon' ? 11000 : 650));
 
   hediyeSonu(buyuk, etki);
 }

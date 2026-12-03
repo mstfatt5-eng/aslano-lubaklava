@@ -184,3 +184,5 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 |---|---|
 | seviye_01 | Vay be! Kulüp seviye atladı, bakın yeni süslerimize! |
 | seviye_02 | Hediyeleriniz sayesinde kulüp büyüyor! Teşekkürler arkadaşlar! |
+| temizlikci_seviye_01 | Tecrübe kazandım, artık daha hızlıyım! |
+| temizlikci_seviye_02 | Yıldızım arttı! Bu kulübü kimse benden iyi temizleyemez! |

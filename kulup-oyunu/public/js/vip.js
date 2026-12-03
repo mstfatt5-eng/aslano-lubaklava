@@ -11,27 +11,27 @@ const SIRA_RENK = ['#ffd700', '#e4ecf5', '#f0a060'];
 const KAPI = { x: 0, z: 16.5 };
 const SECILEBILIR = KARAKTERLER.filter(k => k !== 'mini_male_e' && k !== 'mini_male_d');
 
-function vipEtiketi(k, sira) {
+// Fotoğraflı isim etiketi (VİP koltukları ve kirlerin üstünde kullanılır)
+export function kisiEtiketi(k, renk, { tac = false, on = '' } = {}) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const g = c.getContext('2d');
   const doku = new THREE.CanvasTexture(c); doku.colorSpace = THREE.SRGBColorSpace;
   const ciz = (foto) => {
     g.clearRect(0, 0, 512, 128);
-    let ad = k.ad || 'VİP'; g.font = '700 44px Rubik, Arial';
+    let ad = on + (k.ad || 'VİP'); g.font = '700 44px Rubik, Arial';
     while (g.measureText(ad).width > 320 && ad.length > 3) ad = ad.slice(0, -2) + '…';
     const w = Math.min(500, 150 + g.measureText(ad).width), x0 = (512 - w) / 2;
     g.fillStyle = 'rgba(10,0,25,.82)'; g.beginPath(); g.roundRect(x0, 14, w, 100, 50); g.fill();
-    g.lineWidth = 5; g.strokeStyle = SIRA_RENK[sira]; g.stroke();
-    // fotoğraf
+    g.lineWidth = 5; g.strokeStyle = renk; g.stroke();
     g.save(); g.beginPath(); g.arc(x0 + 54, 64, 40, 0, Math.PI * 2); g.closePath();
     g.fillStyle = `hsl(${hash(k.ad || '') % 360} 70% 45%)`; g.fill(); g.clip();
     if (foto) g.drawImage(foto, x0 + 14, 24, 80, 80);
     else { g.fillStyle = '#fff'; g.font = '800 48px Rubik, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((k.ad || '?').charAt(0).toUpperCase(), x0 + 54, 67); }
     g.restore();
-    g.lineWidth = 5; g.strokeStyle = SIRA_RENK[sira]; g.beginPath(); g.arc(x0 + 54, 64, 40, 0, Math.PI * 2); g.stroke();
-    // taç + sıra
-    g.font = '40px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('👑', x0 + 54, 14);
-    g.fillStyle = SIRA_RENK[sira]; g.font = '700 44px Rubik, Arial'; g.textAlign = 'left'; g.fillText(ad, x0 + 108, 66);
+    g.lineWidth = 5; g.strokeStyle = renk; g.beginPath(); g.arc(x0 + 54, 64, 40, 0, Math.PI * 2); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (tac) { g.font = '40px serif'; g.fillText('👑', x0 + 54, 14); }
+    g.fillStyle = renk; g.font = '700 44px Rubik, Arial'; g.textAlign = 'left'; g.fillText(ad, x0 + 108, 66);
     doku.needsUpdate = true;
   };
   ciz(null);
@@ -40,6 +40,7 @@ function vipEtiketi(k, sira) {
   s.scale.set(4.6, 1.15, 1); s.renderOrder = 10; s.layers.set(1);
   return s;
 }
+const vipEtiketi = (k, sira) => kisiEtiketi(k, SIRA_RENK[sira], { tac: true });
 
 export class VipAlan {
   constructor(sahne, kulup, { karakterSil, parca }) {

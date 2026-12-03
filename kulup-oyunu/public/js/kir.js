@@ -89,6 +89,7 @@ export class Kir {
     }
     this.sahne.add(grup);
     this.liste.push(k);
+    this.eklenince?.(k);
     return k;
   }
 
@@ -208,6 +209,7 @@ export class Kir {
     for (const l of k.lekeler) l.material.opacity = 0.9 * oran;
     const s = 0.25 + 0.75 * oran;
     for (const o of k.objeler) { o.userData.s0 ||= o.scale.clone(); o.scale.copy(o.userData.s0).multiplyScalar(s); }
+    if (k.etiket) k.etiket.material.opacity = 0.35 + 0.65 * oran;
     if (k.hp <= 0) this.sil(k, true);
   }
 
