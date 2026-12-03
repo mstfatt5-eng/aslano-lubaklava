@@ -65,12 +65,54 @@ Kaydı olmayan cümleler sadece altyazı olarak görünür, oyunu bozmaz.
 | 1000 beğeni (hedef çubuğu) | Kulüp sihirle temizlenir, DİSKO PARTİSİ başlar, çubuk sıfırlanır |
 | Arka arkaya hediyeler | Ekranda KOMBO x3, x4... sayacı |
 | Günün en iyileri | Dev LED ekranda ara ara en çok elmas atan 3 kişi (fotoğraflı) görünür. Her gün kendiliğinden sıfırlanır |
-| Takip / paylaşım | Teşekkür konuşması |
-| Kimse hediye atmazsa | Kulüp ara ara kendiliğinden kirlenir, temizlikçi "beğenip paylaşın" der |
+| Takip / paylaşım | Havai fişek + teşekkür konuşması |
+| Kimse hediye atmazsa | 10–20 sn'de bir kulüpte bir olay olur: dağınık müşteri gelir, barda bardaklar devrilir, balon patlar, rüzgâr çöp getirir, tavandan süs dökülür |
+| Her beğeni | Sağ alttan kalpler süzülür |
+
+### Hediye atanlar için
+
+| Özellik | Ne olur |
+|---|---|
+| 🏃 Kurye | Hediye atanın **kendi karakteri** (her gün aynı karakter) kapıdan koşarak girer, pisliği kendisi yapar, el sallayıp çıkar |
+| 🏷️ İmzalı kir | Hediyeyle gelen kirin üstünde gönderenin adı ve fotoğrafı durur, temizlendikçe silikleşir |
+| 👑 VİP loca | Günün en çok elmas atan 3 kişisi kendi karakteriyle VİP koltuklarına oturur. Kamera ara ara locaya yaklaşır |
+| ⭐ Kulüp seviyesi | Günün toplam elması kulübü seviye atlatır (50 / 150 / 400 / 1000 / 2500 / 6000 💎): lazer şov, altın disko topu, konfeti topları, neon direkler, ateş makineleri, havai fişek tavanı. Seviye atlatanın fotoğrafı LED ekranda çıkar |
+| 🔥 Çılgın Dakika | 20 saniyede 8 hediye gelirse 60 saniye boyunca her hediye **2 kat** etki yapar, ışıklar çıldırır |
+
+### Etkinlikler
+
+| Etkinlik | Ne olur |
+|---|---|
+| 🦠 Pislik Canavarı | İlk 4. dakikada, sonra 12 dakikada bir pistin altından dev balçık canavarı çıkar (önce pist köpürür, yer titrer). Etrafa balçık tükürür. **Hediyeler kir yerine canavara saldırı olur**, sohbete `VUR` yazmak ve beğeni de hasar verir. 3 dakikada yenilirse en çok vuran "CANAVAR AVCISI" olarak LED ekrana çıkar ve parti başlar; yenilmezse kaçar, balçık bırakır |
+| ⚡ Elektrik kesintisi | 18–30 dakikada bir ışıklar söner, temizlikçi fenerle dolaşır; ışıklar gelince "karanlıkta biri ortalığı dağıtmış" |
+| 🎨 Işık teması | 15 dakikada bir kulübün atmosferi değişir: Neon Gece, Retro 80'ler, Buz Kulübü, Altın Gala, Zehirli Yeşil |
+| 🧹 Temizlikçi yıldızı | Temizlikçi temizledikçe tecrübe kazanır (★2, ★3...), her yıldızda biraz hızlanır. Gün içinde kalıcıdır |
+
+### Sohbet
+
+- `1`–`5`: temizlikçiyi yönlendirir.
+- Canavar varken `VUR` (ya da `saldır`, `hadi`): canavara 3 hasar.
+- Diğer her mesaj kulüpte **konuşma balonu** olarak çıkar: yazan VİP'teyse kendi karakterinin üstünde, kuryesi içerideyse onun üstünde, değilse bardaki müdavimlerden biri söyler.
+- Komut şeridi 7 saniyede bir oyun ipuçlarıyla (VİP, seviye, canavar...) değişir, yeni gelenler oyunu anlasın diye.
 
 Bütün bunlar **`ayarlar.json`** içinden değiştirilebilir: hediye isimleri, büyük
 hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedefi
-(`"begeniHedefi"`, kapatmak için `0`).
+(`"begeniHedefi"`, kapatmak için `0`). Yeni özelliklerin ayarları:
+
+| Ayar | Anlamı (varsayılan) |
+|---|---|
+| `"canavar": { "aktif", "ilkDk", "aralikDk", "can", "sureSn" }` | Canavar açık mı (true), ilk geliş (4 dk), aralık (12 dk), canı (300), süresi (180 sn) |
+| `"bostaKirlenme": { "minSn", "maxSn", "ustSinir" }` | Hediye yokken olay aralığı (10–20 sn), kir bu değerin üstündeyse yeni olay olmaz (12) |
+| `"cilginDakika": { "hediyeSayisi", "pencereSn", "sureSn" }` | Çılgın Dakika için kaç hediye (8), kaç saniyede (20), ne kadar sürer (60) |
+| `"temaDegisimDk"` | Işık teması kaç dakikada bir değişir (15) |
+| `"elektrikKesintisi"` | `false` yaparsan kesinti olmaz |
+| `"kuryeMaks"` | Aynı anda en fazla kaç kurye (3) |
+| `"mudavimSayisi"` | Barda oturan müşteri sayısı (3) |
+| `"sohbetBalonlari"` | `false` yaparsan mesajlar balon olmaz |
+| `"vipCekimMinSn"`, `"vipCekimMaxSn"` | Kamera VİP'e ne sıklıkla gider (90–140 sn) |
+| `"ipuclari"` | Komut şeridinde dönen ipuçlarını kendin yazmak istersen liste |
+
+Test ekranında (TEST.bat) **🦠 Canavarı şimdi çağır** ve **💬 VUR yaz** düğmeleri var.
 
 ### Görüntü kalitesi
 
