@@ -340,8 +340,11 @@ function partiBitir(bolundu = false) {
 
 // ---------- İzleyici komutları ----------
 function sohbet(o) {
-  const msg = (o.mesaj || '').trim().toLowerCase();
-  const bolgeAd = (ayar.izleyiciKomutlari || {})[msg] || (ayar.izleyiciKomutlari || {})[msg.split(/\s+/)[0]];
+  // Türkçe büyük harf (PİST, KAPI), nokta/ünlem/emoji ve "1." gibi yazımlar da kabul edilsin
+  const sade = t => t.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9\s]/g, ' ').trim();
+  const komutlar = {}; for (const [k, v] of Object.entries(ayar.izleyiciKomutlari || {})) komutlar[sade(k)] = v;
+  const msg = sade(o.mesaj || '');
+  const bolgeAd = komutlar[msg] || komutlar[msg.split(/\s+/)[0]];
   if (!bolgeAd || !BOLGELER[bolgeAd]) return;
   const simdi = performance.now();
   if (simdi - S.sonKomut < (ayar.komutBeklemeSn ?? 4) * 1000) return;

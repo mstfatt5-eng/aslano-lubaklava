@@ -232,9 +232,12 @@ async function tiktokBaslat() {
     yayinla(olay);
     skorEkle(olay.kullanici, Math.max(1, olay.hediye.elmas) * olay.hediye.adet, false);
   });
-  baglanti.on(WebcastEvent.CHAT, d => yayinla({ tur: 'sohbet', kullanici: kisi(d.user), mesaj: d.comment || '' }));
+  baglanti.on(WebcastEvent.CHAT, d => {
+    const k = kisi(d.user); log(`💬 ${k.ad}: ${d.comment || ''}`);
+    yayinla({ tur: 'sohbet', kullanici: k, mesaj: d.comment || '' });
+  });
   baglanti.on(WebcastEvent.LIKE, d => yayinla({ tur: 'begeni', kullanici: kisi(d.user), adet: d.likeCount || 1, toplam: d.totalLikeCount || 0 }));
-  baglanti.on(WebcastEvent.FOLLOW, d => yayinla({ tur: 'takip', kullanici: kisi(d.user) }));
+  baglanti.on(WebcastEvent.FOLLOW, d => { const k = kisi(d.user); log(`➕ ${k.ad} takip etti`); yayinla({ tur: 'takip', kullanici: k }); });
   baglanti.on(WebcastEvent.SHARE, d => yayinla({ tur: 'paylasim', kullanici: kisi(d.user) }));
   baglanti.on(WebcastEvent.MEMBER, d => yayinla({ tur: 'giris', kullanici: kisi(d.user) }));
 
