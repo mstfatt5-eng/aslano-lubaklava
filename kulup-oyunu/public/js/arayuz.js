@@ -115,5 +115,22 @@ export class Arayuz {
     if (atladi) { el.classList.remove('atladi'); void el.offsetWidth; el.classList.add('atladi'); }
   }
 
+  kalpler(n) { // beğeni geldikçe kalp süzülür (aynı anda en fazla 24)
+    const kutu = $('#kalpler'); if (!kutu) return;
+    const adet = Math.min(4, Math.ceil(n / 5));
+    for (let i = 0; i < adet; i++) {
+      if (kutu.childElementCount >= 24) break;
+      const el = document.createElement('i');
+      el.textContent = ['❤️', '💖', '💗', '💜', '🩷', '💛'][Math.floor(Math.random() * 6)];
+      el.style.left = (Math.random() * 60) + '%';
+      el.style.setProperty('--x', ((Math.random() - 0.5) * 10).toFixed(1) + 'cqw');
+      el.style.setProperty('--r', ((Math.random() - 0.5) * 50).toFixed(0) + 'deg');
+      el.style.setProperty('--s', (2.2 + Math.random() * 1.2).toFixed(2) + 's');
+      el.style.animationDelay = (i * 0.12) + 's';
+      el.addEventListener('animationend', () => el.remove());
+      kutu.appendChild(el);
+    }
+  }
+
   turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }
 }

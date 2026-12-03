@@ -150,3 +150,10 @@ body.pencere #sahne { width: min(100vw, calc(100vh * 9 / 16)); }
   text-shadow: 0 .25cqw 0 #000, 0 0 1cqw #000; white-space: nowrap; }
 #seviye.atladi { animation: seviyeAtla 1.2s ease-out 3; }
 @keyframes seviyeAtla { 0% { box-shadow: 0 0 1cqw #ffc83a; transform: scale(1); } 30% { box-shadow: 0 0 6cqw #ffe14a; transform: scale(1.08); } 100% { box-shadow: 0 0 2cqw rgba(255,200,60,.5); transform: scale(1); } }
+
+/* Beğeni kalpleri (sağ alttan süzülür) */
+#kalpler { position: absolute; right: 3cqw; bottom: 22cqh; width: 14cqw; height: 40cqh; pointer-events: none; }
+#kalpler i { position: absolute; bottom: 0; font-style: normal; font-size: 6cqw; will-change: transform, opacity;
+  animation: kalpUc var(--s, 2.6s) ease-out forwards; filter: drop-shadow(0 0 1.2cqw rgba(255,40,120,.8)); }
+@keyframes kalpUc { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 12% { opacity: 1; transform: translate(0, -3cqh) scale(1.1); }
+  100% { transform: translate(var(--x, 0), -38cqh) scale(.7) rotate(var(--r, 0deg)); opacity: 0; } }

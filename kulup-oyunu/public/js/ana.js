@@ -15,6 +15,7 @@ import { Arayuz, hash } from './arayuz.js';
 import { serbestBirak } from './bellek.js';
 import { VipAlan, kisiEtiketi, karakterSec } from './vip.js';
 import { Canavar } from './canavar.js';
+import { Mudavimler } from './musteri.js';
 import { KulupSeviye, SEVIYELER, seviyeHesapla } from './seviye.js';
 
 const URL_P = new URLSearchParams(location.search);
@@ -117,6 +118,8 @@ function karakterSil(ajan) {
 
 // VİP köşesi (günün en iyi 3'ü) — karakterSil tanımlandıktan sonra
 const vip = new VipAlan(sahne, kulup, { karakterSil, parca });
+// Bar müdavimleri (izleyici mesajları üstlerinde balon olur)
+const mudavim = new Mudavimler(sahne, kulup, { karakterSil, sayi: ayar.mudavimSayisi ?? 3 });
 
 // Kulüp seviyesi (günün toplam elmasıyla yükselen kalıcı süslemeler)
 const seviye = new KulupSeviye(sahne, kulup, parca);
@@ -456,7 +459,7 @@ function canavarBitti(sonuc, avcilar) {
     if (ilk) kulup.ledKahraman(ilk.kullanici, 'CANAVAR AVCISI!', `${Math.round(ilk.hasar)} hasar verdi`, 12, '🏆 CANAVARI YENDİ');
     arayuz.akis(ilk?.kullanici || { ad: '!' }, `🏆 Avcı: ${ilk?.kullanici?.ad || 'herkes'}`);
     for (const a of avcilar.slice(1, 3)) arayuz.akis(a.kullanici, `⚔️ ${a.kullanici.ad}: ${Math.round(a.hasar)} hasar`);
-    ses.konus('canavar_yenildi', 5, 10); havaiFisek(6); tepki('😎', 3.5, true);
+    ses.konus('canavar_yenildi', 5, 10); havaiFisek(6); mudavim.tezahurat(); tepki('😎', 3.5, true);
     setTimeout(() => { if (S.mod === 'normal' && !canavar.aktif) partiBaslat(); }, 7000);
   } else {
     arayuz.akis({ ad: '!' }, '😈 Canavar kaçtı, balçık bıraktı!');
@@ -520,7 +523,7 @@ function hediyeGeldi(o) {
   const aciklama = buyuk ? 'ÇÖP KAMYONU GELİYOR!' : (tanim?.aciklama || (etki === 'konfeti' ? 'Konfeti!' : etki)).toUpperCase();
   arayuz.hediyeAfis(kullanici, `${ad} → ${ikon} ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`, aciklama);
   if (S.mod === 'parti') partiBitir(true);
-  if (buyuk) { kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
+  if (buyuk) { mudavim.tezahurat(); kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
 
   // Canavar varken kirleten hediyeler canavara saldırıya dönüşür (yardımcılar yine gelir)
   const saldiri = canavar.aktif && !['robot', 'ekip', 'kamyon'].includes(etki);
@@ -581,6 +584,20 @@ function partiBitir(bolundu = false) {
   }
 }
 
+// Sohbet mesajı oyunun içinde konuşma balonu olur: VİP'teyse kendi karakteri, kuryesi içerdeyse o, yoksa bir müdavim söyler
+function sohbetBalonu(o) {
+  const metin = (o.mesaj || '').trim(), k = o.kullanici;
+  if (!metin || ayar.sohbetBalonlari === false) return;
+  const simdi = performance.now();
+  if (simdi - (S.sonBalon || 0) < 1200) return; S.sonBalon = simdi;
+  const anahtar = String(k?.id || k?.ad);
+  const v = vip.koltuklar.find(x => x.kisi?.anahtar === anahtar && x.kisi.m);
+  if (v) return mudavim.balonGoster(v.kisi.m.kok, k?.ad, metin, 3.6, 2.6); // salona doğru, ekrandan taşmasın
+  const ku = kuryeler.find(x => String(x.kullanici?.id || x.kullanici?.ad) === anahtar);
+  if (ku) return mudavim.balonGoster(ku.ajan.kok, k?.ad, metin, 3.1);
+  mudavim.sohbet(k?.ad, metin);
+}
+
 // ---------- İzleyici komutları ----------
 function sohbet(o) {
   // Türkçe büyük harf (PİST, KAPI), nokta/ünlem/emoji ve "1." gibi yazımlar da kabul edilsin
@@ -593,7 +610,7 @@ function sohbet(o) {
     return;
   }
   const bolgeAd = komutlar[msg] || komutlar[msg.split(/\s+/)[0]];
-  if (!bolgeAd || !BOLGELER[bolgeAd]) return;
+  if (!bolgeAd || !BOLGELER[bolgeAd]) { sohbetBalonu(o); return; }
   const simdi = performance.now();
   if (simdi - S.sonKomut < (ayar.komutBeklemeSn ?? 4) * 1000) return;
   S.sonKomut = simdi; katilimciEkle(o.kullanici);
@@ -607,7 +624,7 @@ function sohbet(o) {
 }
 
 function begeni(o) {
-  S.begeni += o.adet || 1;
+  S.begeni += o.adet || 1; arayuz.kalpler(o.adet || 1);
   if (canavar.aktif) canavar.vur((o.adet || 1) * 0.3, (o.adet || 1) >= 10 ? o.kullanici : null);
   const hedef = ayar.begeniHedefi ?? 1000;
   if (hedef > 0 && !S.hedefBekliyor) {
@@ -673,10 +690,11 @@ if (TEST) {
     if ('qwert'.includes(e.key)) olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: String('qwert'.indexOf(e.key) + 1) });
     if (e.key === 'b') canavarBaslat();
     if (e.key === 'v') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: 'vur' });
+    if (e.key === 'm') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: sec(['selam herkese', 'temizlikçi çok hızlı olmuş 😂', 'kulübü dağıtalım mı arkadaşlar', 'canavar ne zaman geliyor', 'iyi yayınlar kolay gelsin bu arada müzik çok güzel'] ) });
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -796,7 +814,7 @@ function dongu() {
     if (kalan <= 0) { S.canavarUyari = false; canavarBaslat(); }
   }
   canavar.kare(dt, t, ana);
-  seviye.kare(dt, t, vurus, S.mod === 'parti');
+  seviye.kare(dt, t, vurus, S.mod === 'parti'); mudavim.kare(dt, t);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);
 
   // Hediye yokken de kulüp kendiliğinden dağılsın: temizlikçi hiç boş kalmasın
