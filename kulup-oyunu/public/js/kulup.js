@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
+const tmpTemaRenk = new THREE.Color();
 export const ODA = { xMin: -10, xMax: 10, zMin: -14, zMax: 14, disZ: 22, kapiX: 3.2 };
 
 export const BOLGELER = {
@@ -29,6 +30,15 @@ export function neonYazi(metin, renk, boy = 1) {
     new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }));
   return m;
 }
+
+// Işık temaları: kulübün atmosferi belirli aralıklarla değişir
+export const TEMALAR = [
+  { ad: 'Neon Gece',     ikon: '🌃', renkler: [0xff2bd6, 0x00e5ff, 0x8a2bff, 0xffb700], pistHue: 0.8,  arka: 0x05010d },
+  { ad: "Retro 80'ler",  ikon: '📼', renkler: [0xff4fa0, 0xff8a00, 0x7a2bff, 0x00e5ff], pistHue: 0.9,  arka: 0x0d0214 },
+  { ad: 'Buz Kulübü',    ikon: '🧊', renkler: [0x80e0ff, 0xd8f4ff, 0x4080ff, 0x40ffe0], pistHue: 0.55, arka: 0x020812 },
+  { ad: 'Altın Gala',    ikon: '🥂', renkler: [0xffc83a, 0xff3048, 0xffe8a0, 0xff7a00], pistHue: 0.08, arka: 0x0c0500 },
+  { ad: 'Zehirli Yeşil', ikon: '☢️', renkler: [0x5cff3a, 0x00ffaa, 0xb0ff00, 0x00c8ff], pistHue: 0.32, arka: 0x020c04 },
+];
 
 export class Kulup {
   constructor(sahne, ayar) {
@@ -250,7 +260,7 @@ export class Kulup {
     yon.position.set(6, 18, 10); yon.castShadow = true;
     yon.shadow.mapSize.setScalar((this.ayar.kalite || 'yuksek') === 'yuksek' ? 2048 : 1024); Object.assign(yon.shadow.camera, { left: -16, right: 16, top: 18, bottom: -18, near: 1, far: 50 });
     yon.shadow.bias = -0.0005; yon.shadow.camera.updateProjectionMatrix(); S.add(yon);
-    this.renkliIsiklar = [];
+    this.renkliIsiklar = []; this.temaRenk = TEMALAR[0].renkler.map(c => new THREE.Color(c)); this.temaHue = TEMALAR[0].pistHue; this.temaNo = 0;
     const renkler = [0xff2bd6, 0x00e5ff, 0x8a2bff, 0xffb700];
     for (let k = 0; k < 4; k++) {
       const p = new THREE.PointLight(renkler[k], 22, 14, 1.6);
@@ -278,7 +288,7 @@ export class Kulup {
       const mat = new THREE.MeshBasicMaterial({ color: renk, map: huzmeDoku, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
       const koni = new THREE.Mesh(huzmeGeo, mat); piv.add(koni);
       const kafa = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), std(0x111111, { metalness: 0.8 })); piv.add(kafa);
-      this.huzmeler.push({ piv, mat, faz: k * 1.3, renk: new THREE.Color(renk) });
+      this.huzmeler.push({ piv, mat, faz: k * 1.3, renk: new THREE.Color(renk), k: k % 4 });
     });
     // Tavan kirişi (truss)
     for (const z of [-12.3]) kutu(18, 0.25, 0.25, std(0x2a2a33, { metalness: 0.9, roughness: 0.4 }), 0, 6.55, z, false);
@@ -407,6 +417,8 @@ export class Kulup {
       g.font = '30px Bungee, Arial Black'; g.fillStyle = '#00e5ff'; g.fillText(`💎 ${k.elmas}`, x, y + r + 72);
     });
   }
+  temaDegistir(no) { this.temaNo = ((no % TEMALAR.length) + TEMALAR.length) % TEMALAR.length; return TEMALAR[this.temaNo]; }
+
   ledParti(sure) { this.ledMod = { tur: 'parti', bitis: performance.now() + sure * 1000 }; }
 
   ledCiz(t, vurus, temizlik) {
@@ -469,25 +481,30 @@ export class Kulup {
     const adimNo = Math.floor(t * 124 / 60);
     for (let a = 0; a < this.pistN; a++) for (let b = 0; b < this.pistN; b++) {
       const desen = parti ? ((a + b + adimNo) % 4) : (Math.sin(a * 0.9 + b * 0.7 + t * 1.5) > 0.3 ? 1 : 0) + ((a * 7 + b * 3 + adimNo) % 9 === 0 ? 2 : 0);
-      const hue = parti ? (desen * 0.25 + t * 0.1) % 1 : 0.8 + 0.12 * Math.sin(a * 0.4 + t * 0.6);
+      const hue = parti ? (desen * 0.25 + t * 0.1) % 1 : (this.temaHue + 0.12 * Math.sin(a * 0.4 + t * 0.6) + 1) % 1;
       const l = parti ? 0.3 + vurus * 0.12 : desen ? 0.22 + vurus * 0.08 : 0.06;
       c.setHSL(hue, 1, l); this.pist.setColorAt(i++, c);
     }
     this.pist.instanceColor.needsUpdate = true;
     this.pistIsik.color.setHSL((t * 0.1) % 1, 1, 0.5); this.pistIsik.intensity = (parti ? 30 : 12) + vurus * 10;
-    this.renkliIsiklar.forEach((p, k) => { p.intensity = (parti ? 30 : 18) * (0.75 + 0.25 * Math.sin(t * 2 + k)); });
+    // tema geçişi (yumuşak)
+    const th = TEMALAR[this.temaNo], u = Math.min(1, dt * 0.8);
+    this.temaRenk.forEach((c, k) => c.lerp(tmpTemaRenk.setHex(th.renkler[k]), u));
+    let dh = th.pistHue - this.temaHue; if (dh > 0.5) dh -= 1; if (dh < -0.5) dh += 1; this.temaHue = (this.temaHue + dh * u + 1) % 1;
+    this.sahne.background.lerp(tmpTemaRenk.setHex(th.arka), u); this.sahne.fog?.color.copy(this.sahne.background);
+    this.renkliIsiklar.forEach((p, k) => { p.color.copy(this.temaRenk[k]); p.intensity = (parti ? 30 : 18) * (0.75 + 0.25 * Math.sin(t * 2 + k)); });
     // Hüzmeler
     const hiz = parti ? 2.2 : 0.7;
     for (const h of this.huzmeler) {
       h.piv.rotation.x = Math.sin(t * hiz + h.faz) * 0.55;
       h.piv.rotation.z = Math.cos(t * hiz * 0.8 + h.faz) * 0.55;
       h.mat.opacity = (parti ? 0.2 : 0.08) + vurus * 0.04;
-      if (parti) h.mat.color.setHSL((t * 0.2 + h.faz * 0.1) % 1, 1, 0.55); else h.mat.color.copy(h.renk);
+      if (parti) h.mat.color.setHSL((t * 0.2 + h.faz * 0.1) % 1, 1, 0.55); else h.mat.color.copy(this.temaRenk[h.k ?? 0]);
     }
     this.diskoTopu.rotation.y = t * 0.6;
     this.diskoIsik.intensity = parti ? 10 + vurus * 6 : 0;
     this.djNeon.material.color.setHSL((t * 0.15) % 1, 1, 0.55);
-    for (const l of this.ledSeritler) l.m.material.color.setHSL((t * (parti ? 0.4 : 0.08) + l.k * 0.06 + (l.x > 0 ? 0.5 : 0)) % 1, 1, 0.5 * (0.6 + 0.4 * Math.sin(t * 3 + l.k)) + vurus * 0.12);
+    for (const l of this.ledSeritler) l.m.material.color.setHSL((parti ? t * 0.4 + l.k * 0.06 + (l.x > 0 ? 0.5 : 0) : this.temaHue + (l.x > 0 ? 0.1 : -0.1) + 0.06 * Math.sin(t * 0.4 + l.k * 0.3) + 1) % 1, 1, 0.5 * (0.6 + 0.4 * Math.sin(t * 3 + l.k)) + vurus * 0.12);
     for (const d of this.dumanlar) {
       d.sp.position.x += Math.sin(t * 0.2 + d.faz) * d.hiz * dt; d.sp.position.z += Math.cos(t * 0.17 + d.faz) * d.hiz * dt * 0.6;
       d.sp.material.color.setHSL((t * 0.05 + d.faz * 0.1) % 1, 0.8, 0.55); d.sp.material.opacity = (parti ? 0.18 : 0.1) + Math.sin(t * 0.5 + d.faz) * 0.03;

@@ -217,8 +217,8 @@ tzUygula(false);
 // Temizlikçinin kafasının üstünde emoji tepki balonu
 const tepkiBalon = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 160; const doku = new THREE.CanvasTexture(c); doku.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: doku, transparent: true, depthTest: false, toneMapped: false }));
-  sp.scale.set(1.3, 1.3, 1); sp.position.y = 3.55; sp.renderOrder = 12; sp.layers.set(1); sp.visible = false; anaModel.kok.add(sp);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: doku, transparent: true, depthTest: false, toneMapped: false, color: 0xaaaaaa })); // parlamada beyaz lekeye dönmesin
+  sp.scale.set(2.2, 2.2, 1); sp.position.y = 3.9; sp.renderOrder = 12; sp.layers.set(1); sp.visible = false; anaModel.kok.add(sp);
   return { sp, c, doku, omur: 0, son: 0 };
 })();
 function tepki(emoji, sure = 2.2, zorla = false) {
@@ -236,8 +236,8 @@ function tepkiGuncelle(dt) {
   const b = tepkiBalon; if (!b.sp.visible) return;
   b.omur -= dt; const yas = performance.now() - b.son;
   const s = yas < 250 ? 0.3 + (yas / 250) * 1.15 : yas < 400 ? 1.45 - ((yas - 250) / 150) * 0.15 : 1.3;
-  b.sp.scale.setScalar(Math.max(0.01, b.omur < 0.25 ? s * b.omur * 4 : s));
-  b.sp.position.y = 3.55 + Math.sin(yas / 200) * 0.06;
+  b.sp.scale.setScalar(1.7 * Math.max(0.01, b.omur < 0.25 ? s * b.omur * 4 : s));
+  b.sp.position.y = 3.9 + Math.sin(yas / 200) * 0.06;
   if (b.omur <= 0) b.sp.visible = false;
 }
 
@@ -676,7 +676,7 @@ if (TEST) {
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -811,6 +811,14 @@ function dongu() {
       arayuz.hediyeAfis(dolu[0].kisi, '👑 VİP LOCA', 'Günün en çok hediye atan 3 kişisi burada oturur!');
       for (const k of dolu) vip.kutla(k.kisi);
     }
+  }
+  // Işık teması belirli aralıklarla değişir (parti/canavar sırasında bekler)
+  S.temaSayac = (S.temaSayac ?? (ayar.temaDegisimDk ?? 15) * 60) - dt;
+  if (S.temaSayac <= 0 && S.mod === 'normal' && !canavar.aktif && !S.odak) {
+    S.temaSayac = (ayar.temaDegisimDk ?? 15) * 60;
+    const th = kulup.temaDegistir(kulup.temaNo + 1);
+    arayuz.hediyeAfis({ ad: th.ikon }, `${th.ikon} YENİ ATMOSFER`, th.ad);
+    arayuz.akis({ ad: th.ikon }, `🎨 Tema: ${th.ad}`); ses.efekt('yardim');
   }
   if (S.mod === 'normal' && !canavar.aktif) { // kendiliğinden ruh hali
     S.ruhSayac = (S.ruhSayac ?? 15) - dt;
