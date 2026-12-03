@@ -186,3 +186,10 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 | seviye_02 | Hediyeleriniz sayesinde kulüp büyüyor! Teşekkürler arkadaşlar! |
 | temizlikci_seviye_01 | Tecrübe kazandım, artık daha hızlıyım! |
 | temizlikci_seviye_02 | Yıldızım arttı! Bu kulübü kimse benden iyi temizleyemez! |
+
+## Çılgın Dakika
+
+| Kod | Metin |
+|---|---|
+| cilgin_01 | Çılgın dakika başladı! Her hediye iki kat, durmak yok! |
+| cilgin_02 | Ortalık yıkılıyor arkadaşlar! Çılgın dakika! |

@@ -159,3 +159,11 @@ body.pencere #sahne { width: min(100vw, calc(100vh * 9 / 16)); }
   animation: kalpUc var(--s, 2.6s) ease-out forwards; filter: drop-shadow(0 0 1.2cqw rgba(255,40,120,.8)); }
 @keyframes kalpUc { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 12% { opacity: 1; transform: translate(0, -3cqh) scale(1.1); }
   100% { transform: translate(var(--x, 0), -38cqh) scale(.7) rotate(var(--r, 0deg)); opacity: 0; } }
+
+/* Çılgın Dakika */
+#cilgin { position: absolute; left: 3cqw; top: 53cqh; transform: scale(.5); transform-origin: left center; opacity: 0; pointer-events: none; text-align: left;
+  font-family: var(--baslik); transition: opacity .3s, transform .3s cubic-bezier(.3,1.6,.5,1); line-height: 1; }
+#cilgin.goster { opacity: 1; transform: scale(1); }
+#cilgin b { display: block; font-weight: 400; font-size: 4.8cqw; color: #ffe94a; text-shadow: 0 0 2cqw #ff5a00, 0 .5cqw 0 #6a1000; animation: titre .3s infinite alternate; }
+#cilgin span { display: block; font-size: 4cqw; color: #fff; text-shadow: 0 .4cqw 0 #000, 0 0 2cqw #ff2b6a; margin-top: .6cqw; }
+#cilgin small { display: inline-block; font-family: var(--metin); font-weight: 900; font-size: 2.4cqw; background: rgba(0,0,0,.6); padding: .5cqw 2cqw; border-radius: 2cqw; margin-top: .6cqw; }

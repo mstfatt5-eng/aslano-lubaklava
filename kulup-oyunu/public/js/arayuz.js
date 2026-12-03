@@ -147,5 +147,10 @@ export class Arayuz {
     }
   }
 
+  cilgin(aktif, kalanSn) {
+    const el = $('#cilgin'); el.classList.toggle('goster', aktif);
+    if (aktif) { const s = Math.max(0, Math.ceil(kalanSn)); el.querySelector('span').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  }
+
   turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }
 }

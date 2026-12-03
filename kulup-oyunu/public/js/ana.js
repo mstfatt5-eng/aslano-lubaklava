@@ -532,7 +532,8 @@ function hediyeGeldi(o) {
     for (let i = 0; i < Math.min(adet, 10); i++) setTimeout(() => canavaraAt(kullanici, hasar * (adet > 10 && i === 9 ? adet - 9 : 1), buyuk ? 1.6 : 1), i * 180);
   }
   if (saldiri) { ses.efekt('pop'); hediyeSonu(buyuk, etki); return; }
-  const tekrar = (etki === 'robot' || etki === 'ekip' || etki === 'kamyon') ? Math.min(adet, 3) : adet;
+  const cilginCarpan = performance.now() < (S.cilginBitis || 0) && etki !== 'kamyon' ? 2 : 1;
+  const tekrar = Math.min(12, ((etki === 'robot' || etki === 'ekip' || etki === 'kamyon') ? Math.min(adet, 3) : adet) * cilginCarpan);
   const gecikme = buyuk && S.odak?.led ? 2800 : 0;
   if (!buyuk && kuryeGonder(kullanici, etki, tekrar)) { hediyeSonu(buyuk, etki); return; }
   for (let i = 0; i < tekrar; i++) setTimeout(() => { kirSahibi = ['robot', 'ekip', 'kamyon'].includes(etki) ? null : { kullanici, bitis: performance.now() + 2600 }; ETKILER[etki]?.(kullanici); }, gecikme + i * (etki === 'kamyon' ? 11000 : 650));
@@ -544,6 +545,14 @@ function hediyeSonu(buyuk, etki) {
   S.kombo = simdi - S.komboZaman < 5000 ? S.kombo + 1 : 1; S.komboZaman = simdi;
   if (S.kombo >= 3) arayuz.kombo(S.kombo);
   S.sonHediyeler = S.sonHediyeler.filter(z => simdi - z < 6000); S.sonHediyeler.push(simdi);
+  // Çılgın Dakika: kısa sürede çok hediye gelince (ör. 20 sn'de 8) ışıklar çıldırır, etkiler ikiye katlanır
+  S.cilginSayac = (S.cilginSayac || []).filter(z => simdi - z < (ayar.cilginDakika?.pencereSn ?? 20) * 1000); S.cilginSayac.push(simdi);
+  if (simdi > (S.cilginBitis || 0) && S.cilginSayac.length >= (ayar.cilginDakika?.hediyeSayisi ?? 8)) {
+    S.cilginBitis = simdi + (ayar.cilginDakika?.sureSn ?? 60) * 1000; S.cilginSayac = [];
+    arayuz.hediyeAfis({ ad: '🔥' }, '🔥 ÇILGIN DAKİKA!', 'Her hediye 2 kat etki! Devam!');
+    ses.setParti(true); ses.efekt('korna'); havaiFisek(4); mudavim.tezahurat(); tepki('🤪', 3, true);
+    ses.konus('cilgin', 5, 8); S.sarsinti = Math.max(S.sarsinti, 0.6);
+  }
   if (buyuk) ses.konus('buyuk', 5, 15);
   else if (canavar.aktif) return;
   else if (S.sonHediyeler.length >= 4) ses.konus('kombo', 4, 6);
@@ -755,7 +764,9 @@ function dongu() {
   const vurus = Math.pow(1 - ((t * 124 / 60) % 1), 3);
 
   // Turbo
-  const turbo = simdi < S.turboBitis; ana.carpan = turbo ? 1.8 : 1; arayuz.turbo(turbo);
+  const cilgin = simdi < (S.cilginBitis || 0);
+  const turbo = simdi < S.turboBitis; ana.carpan = turbo ? 1.8 : cilgin ? 1.5 : 1; arayuz.turbo(turbo);
+  if (S.cilginGosterilen !== cilgin || (cilgin && (!fpsZaman || t - fpsZaman > 0.25))) { S.cilginGosterilen = cilgin; arayuz.cilgin(cilgin, (S.cilginBitis - simdi) / 1000); if (!cilgin && S.mod !== 'parti') ses.setParti(false); }
 
   // Kir & temizlik
   kir.guncelle(dt); temizYazilariGuncelle(dt); vip.kare(dt, t);
@@ -814,7 +825,7 @@ function dongu() {
     if (kalan <= 0) { S.canavarUyari = false; canavarBaslat(); }
   }
   canavar.kare(dt, t, ana);
-  seviye.kare(dt, t, vurus, S.mod === 'parti'); mudavim.kare(dt, t);
+  seviye.kare(dt, t, vurus, S.mod === 'parti' || simdi < (S.cilginBitis || 0)); mudavim.kare(dt, t);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);
 
   // Hediye yokken de kulüp kendiliğinden dağılsın: temizlikçi hiç boş kalmasın
@@ -858,7 +869,7 @@ function dongu() {
   }
 
   parca.guncelle(dt);
-  kulup.guncelle(t, dt, vurus, S.mod === 'parti', temizlik);
+  kulup.guncelle(t, dt, vurus, S.mod === 'parti' || cilgin, temizlik);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.temizlik(temizlik);
   kameraGuncelle(dt, t);
   besteci.render();
