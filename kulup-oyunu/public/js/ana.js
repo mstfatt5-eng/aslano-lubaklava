@@ -467,6 +467,41 @@ function canavarBitti(sonuc, avcilar) {
   }
 }
 
+// ---------- Elektrik kesintisi (nadir sürpriz olay) ----------
+const fener = new THREE.SpotLight(0xfff2d0, 0, 18, 0.42, 0.5, 1.2);
+fener.position.set(0, 1.6, 0.2); const fenerHedef = new THREE.Object3D(); fenerHedef.position.set(0, 0, 5);
+anaModel.kok.add(fener); anaModel.kok.add(fenerHedef); fener.target = fenerHedef;
+const fenerHuzme = (() => { // karanlıkta görünen ışık konisi
+  const g = new THREE.ConeGeometry(1.1, 6, 24, 1, true); g.translate(0, -3, 0); g.rotateX(-Math.PI / 2 + 0.22);
+  const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xfff0c0, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  m.position.set(0, 1.6, 0.25); m.visible = false; anaModel.kok.add(m); return m;
+})();
+function elektrikKes() {
+  if (S.karanlik || S.mod !== 'normal' || canavar.aktif) return;
+  S.karanlik = { t: 0, sure: 8 };
+  ses.efekt('gurultu'); tepki('😱', 2, true);
+  arayuz.akis({ ad: '⚡' }, '⚡ Elektrikler kesildi!');
+}
+function karanlikGuncelle(dt) {
+  const k = S.karanlik; if (!k) return;
+  k.t += dt;
+  const titre = t => (Math.sin(t * 40) > 0 ? 1 : 0.15);
+  let pozlama;
+  if (k.t < 0.9) pozlama = 1.05 * titre(k.t);
+  else if (k.t < k.sure) { pozlama = 0.1; if (!k.fener && k.t > 1.6) { k.fener = true; tepki('🔦', 3, true); ses.konus('karanlik', 4, 6); } }
+  else if (k.t < k.sure + 0.9) { pozlama = 1.05 * titre(k.t); if (!k.dagit) { k.dagit = true; karanlikSurprizi(); } }
+  else { pozlama = 1.05; S.karanlik = null; fener.intensity = 0; fenerHuzme.visible = false; }
+  renderer.toneMappingExposure = pozlama;
+  fener.intensity = k.fener && S.karanlik ? 260 : 0;
+  fenerHuzme.visible = fener.intensity > 0; fenerHuzme.material.opacity = 0.22 + Math.random() * 0.03;
+}
+function karanlikSurprizi() { // ışıklar gelince: karanlıkta biri ortalığı dağıtmış!
+  for (let i = 0; i < 4; i++) { const p = kulup.rastgeleBos(); kir.ekle(sec(['cop', 'icki', 'konfeti', 'yaprak']), p.x, p.z, { olcek: 0.8 }); }
+  arayuz.akis({ ad: '👻' }, '👻 Karanlıkta biri ortalığı dağıtmış!'); tepki('😤', 2.5, true); ses.efekt('ding');
+}
+
 // ---------- Kurye: hediye atanın kendi karakteri içeri koşar, pisliği kendi yapar ----------
 const kuryeler = [];
 const KURYE_ETKI = new Set(['yaprak', 'konfeti', 'pasta', 'donut', 'icki']);
@@ -700,10 +735,11 @@ if (TEST) {
     if (e.key === 'b') canavarBaslat();
     if (e.key === 'v') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: 'vur' });
     if (e.key === 'm') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: sec(['selam herkese', 'temizlikçi çok hızlı olmuş 😂', 'kulübü dağıtalım mı arkadaşlar', 'canavar ne zaman geliyor', 'iyi yayınlar kolay gelsin bu arada müzik çok güzel'] ) });
+    if (e.key === 'k') elektrikKes();
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -829,7 +865,9 @@ function dongu() {
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);
 
   // Hediye yokken de kulüp kendiliğinden dağılsın: temizlikçi hiç boş kalmasın
-  misafirGuncelle(dt, t); kuryeGuncelle(dt, t); tepkiGuncelle(dt);
+  misafirGuncelle(dt, t); kuryeGuncelle(dt, t); tepkiGuncelle(dt); karanlikGuncelle(dt);
+  S.kesintiSayac = (S.kesintiSayac ?? rnd(15, 25) * 60) - dt;
+  if (S.kesintiSayac <= 0) { S.kesintiSayac = rnd(ayar.elektrikKesintisiMinDk ?? 18, ayar.elektrikKesintisiMaxDk ?? 30) * 60; if (ayar.elektrikKesintisi !== false && simdi - S.sonHediye > 20000) elektrikKes(); }
   // Arada bir kamera VİP locasına süzülür: "en çok hediye atan 3 kişi burada oturur"
   S.vipCekim = (S.vipCekim ?? 75) - dt;
   if (S.vipCekim <= 0) {

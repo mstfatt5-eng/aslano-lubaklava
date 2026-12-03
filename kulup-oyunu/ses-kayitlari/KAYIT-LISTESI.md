@@ -193,3 +193,10 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 |---|---|
 | cilgin_01 | Çılgın dakika başladı! Her hediye iki kat, durmak yok! |
 | cilgin_02 | Ortalık yıkılıyor arkadaşlar! Çılgın dakika! |
+
+## Elektrik kesintisi
+
+| Kod | Metin |
+|---|---|
+| karanlik_01 | Eyvah elektrikler gitti! Neyse ki fenerim yanımda! |
+| karanlik_02 | Kim kapattı ışıkları? Hiçbir şey göremiyorum! |
