@@ -213,7 +213,7 @@ export class Kulup {
     // --- Giriş kapısı ---
     for (const x of [-ODA.kapiX - 0.2, ODA.kapiX + 0.2]) kutu(0.4, 3.4, 0.4, std(0x15101e, { metalness: 0.6, roughness: 0.3 }), x, 1.7, 14.15);
     kutu(7.2, 0.4, 0.4, std(0x15101e, { metalness: 0.6 }), 0, 3.5, 14.15);
-    const girisYazi = neonYazi('GİRİŞ', '#00a8c0', 0.7); girisYazi.position.set(0, 3.5, 14.4); girisYazi.rotation.x = -0.5; S.add(girisYazi);
+    const girisYazi = neonYazi('GİRİŞ', '#00a8c0', 0.7); girisYazi.position.set(0, 4.2, 14.2); girisYazi.rotation.x = -0.6; S.add(girisYazi);
     const paspas = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.6), std(0x8a1030, { roughness: 1 })); paspas.rotation.x = -Math.PI / 2; paspas.position.set(0, 0.012, 13); S.add(paspas);
 
     // --- Dekor: neon tabelalar ve LED şeritler ---

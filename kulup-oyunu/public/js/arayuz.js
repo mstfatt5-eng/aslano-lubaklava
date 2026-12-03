@@ -21,6 +21,7 @@ export class Arayuz {
     }
     const b = ayar.buyukHediyeAciklama;
     if (b) lj.insertAdjacentHTML('beforeend', `<div class="lj buyuk"><span class="i">${b.ikon}</span><span class="a">${kacis(b.yazi)}</span><span class="e">${kacis(b.aciklama)}</span></div>`);
+    lj.insertAdjacentHTML('beforeend', `<div class="lj begeni"><span class="i">❤️</span><span class="a">Beğeni</span><span class="e">${ayar.hizIcinBegeni ?? 100}'de turbo</span></div>`);
     this.altyaziMetin = null;
     this.altyaziZaman = [];
     this.begeniHedef(0, ayar.begeniHedefi ?? 1000);
@@ -60,6 +61,7 @@ export class Arayuz {
     this.altyaziMetin = metin;
     el.classList.remove('cik');
     const kelimeler = metin.split(/\s+/).filter(Boolean);
+    el.style.fontSize = kelimeler.length > 14 ? '4.2cqw' : kelimeler.length > 9 ? '4.8cqw' : '';
     const uzun = kelimeler.map((k, i) => [k.replace(/[^\p{L}]/gu, '').length, i]).sort((a, b) => b[0] - a[0]);
     const mavi = new Set(uzun.slice(0, Math.max(1, Math.round(kelimeler.length / 4))).map(x => x[1]));
     el.innerHTML = kelimeler.map((k, i) => `<span class="k ${mavi.has(i) ? 'm' : ''}">${kacis(k)}</span>`).join(' ');

@@ -107,3 +107,4 @@ body { display: flex; align-items: center; justify-content: center;
 #kombo.vur { animation: komboVur .35s cubic-bezier(.3,1.8,.5,1); }
 @keyframes komboVur { from { transform: scale(1.7) rotate(-8deg); } to { transform: none; } }
 #kombo.cik { opacity: 0; transform: translateY(-4cqh) scale(.8); transition: all .5s; }
+.lj.begeni { border-color: #ff4fa0; }

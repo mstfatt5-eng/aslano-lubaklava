@@ -124,7 +124,25 @@ function sprey(uc, k) {
   if (Math.random() < 0.3) parca.yay(k.x + rnd(-0.6, 0.6), 0.1, k.z + rnd(-0.6, 0.6), rnd(-1, 1), rnd(1, 2.5), rnd(-1, 1), camgobegi, 0.6, 4);
   if ((spreySes -= 1) <= 0) { ses.efekt('temizle'); spreySes = 9; }
 }
-kir.silinince = k => { parca.patlama(k.x, 0.3, k.z, altin, 22, 2.5, 0.9, 3); ses.efekt('parlama'); };
+// Temizlenen kirin üstünde yükselen "TEMİZ!" yazısı (küçük havuz, doku paylaşımlı)
+const yaziHavuz = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
+  g.font = '62px Bungee, Arial Black'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 10; g.strokeStyle = '#003a2a'; g.strokeText('TEMİZ!', 128, 52); g.fillStyle = '#3dffb0'; g.fillText('TEMİZ!', 128, 52);
+  const doku = new THREE.CanvasTexture(c); doku.colorSpace = THREE.SRGBColorSpace;
+  return Array.from({ length: 6 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: doku, transparent: true, depthTest: false, toneMapped: false })); sp.scale.set(2.2, 0.82, 1); sp.renderOrder = 11; sp.visible = false; sp.userData.omur = 0; sahne.add(sp); return sp; });
+})();
+function temizYazisi(x, z) {
+  const sp = yaziHavuz.find(s => !s.visible) || yaziHavuz.reduce((a, b) => (a.userData.omur < b.userData.omur ? a : b));
+  sp.position.set(x, 1.6, z); sp.userData.omur = 1.2; sp.visible = true;
+}
+function temizYazilariGuncelle(dt) {
+  for (const sp of yaziHavuz) if (sp.visible) {
+    sp.userData.omur -= dt; sp.position.y += dt * 1.6;
+    sp.material.opacity = Math.min(1, sp.userData.omur * 2); if (sp.userData.omur <= 0) sp.visible = false;
+  }
+}
+kir.silinince = k => { parca.patlama(k.x, 0.3, k.z, altin, 22, 2.5, 0.9, 3); ses.efekt('parlama'); if (k.maxHp >= 1.5) temizYazisi(k.x, k.z); };
 kir.yereDusunce = k => {
   if (k.tur === 'donut') { S.sarsinti = 0.6; ses.efekt('gurultu'); parca.patlama(k.x, 0.4, k.z, new THREE.Color(0xd08a3a), 50, 6); }
   else if (k.tur === 'pasta') { ses.efekt('splat'); parca.patlama(k.x, 0.3, k.z, pembe, 40, 5); }
@@ -178,29 +196,31 @@ const ETKILER = {
     }
     S.odak = { x: -3, z: zz, bitis: performance.now() + 2500 };
   },
-  robot() {
+  robot(k) {
     ses.efekt('yardim');
     const r = new Robot(kulup, kir); r.kok.position.set(rnd(-2, 2), 0, 15.5); sahne.add(r.kok);
+    const et = isimEtiketi(k?.ad ? '🤖 ' + k.ad : 'ROBOT', '#00e5ff'); et.position.y = 1.6; et.scale.multiplyScalar(0.7); r.kok.add(et);
     yardimcilar.push({ ajan: r, bitis: performance.now() + 30000 });
   },
-  ekip() {
+  ekip(k) {
     ses.efekt('yardim');
     const renkler = [0xff7a00, 0x00c8ff, 0xff2bd6];
     for (let i = 0; i < 3; i++) {
       const m = isci(['mini_male_b', 'mini_female_c', 'mini_male_a'][i], { boy: 1.8, baret: renkler[i] }) || insan({ yelek: renkler[i], sapka: renkler[i], gomlek: 0x333344, boy: 1.15 });
       m.kok.position.set(-2 + i * 2, 0, 16 + i * 0.6); sahne.add(m.kok);
       const a = new Temizlikci(kulup, kir, m, { hiz: 2.5, temizlemeYaricap: 1.3, temizlemeGucu: 1.1 });
-      const et = isimEtiketi('YARDIMCI', '#00ff9d'); et.position.y = 2.35; et.scale.multiplyScalar(0.7); m.kok.add(et);
+      const et = isimEtiketi(k?.ad ? (i === 1 ? k.ad + ' EKİBİ' : 'EKİP') : 'YARDIMCI', i === 1 ? '#ffe94a' : '#00ff9d'); et.position.y = 2.35; et.scale.multiplyScalar(0.7); m.kok.add(et);
       yardimcilar.push({ ajan: a, bitis: performance.now() + 25000 + i * 1500 });
     }
   },
-  kamyon() {
+  kamyon(k) {
     if (kamyonVar) { // kamyon zaten içerideyse poşet yağdır
       for (let i = 0; i < 4; i++) { const p = kulup.rastgeleBos(); kir.ekle(sec(['poset', 'cop']), p.x, p.z, { dus: true, gecikme: i * 0.2 }); }
       return;
     }
     kamyonVar = true;
     const tk = kenneyKamyon(nesne) || kamyonModel(); sahne.add(tk.kok); tk.kok.position.set(0, 0, 27);
+    if (k?.ad) { const et = isimEtiketi('🦁 ' + k.ad, '#ffe94a'); et.position.y = 4.2; et.scale.multiplyScalar(1.6); tk.kok.add(et); }
     let t = 0, dokuldu = false;
     S.odak = { x: 0, z: 4, genis: true, bitis: performance.now() + 11000 };
     ses.efekt('korna');
@@ -251,10 +271,11 @@ function hediyeGeldi(o) {
   const aciklama = buyuk ? 'ÇÖP KAMYONU GELİYOR!' : (tanim?.aciklama || (etki === 'konfeti' ? 'Konfeti!' : etki)).toUpperCase();
   arayuz.hediyeAfis(kullanici, `${ad} → ${ikon} ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`, aciklama);
   if (S.mod === 'parti') partiBitir(true);
-  if (buyuk) kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14);
+  if (buyuk) { kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
 
   const tekrar = (etki === 'robot' || etki === 'ekip' || etki === 'kamyon') ? Math.min(adet, 3) : adet;
-  for (let i = 0; i < tekrar; i++) setTimeout(() => ETKILER[etki]?.(), i * (etki === 'kamyon' ? 11000 : 650));
+  const gecikme = buyuk && S.odak?.led ? 2800 : 0;
+  for (let i = 0; i < tekrar; i++) setTimeout(() => ETKILER[etki]?.(kullanici), gecikme + i * (etki === 'kamyon' ? 11000 : 650));
 
   const simdi = performance.now();
   S.kombo = simdi - S.komboZaman < 5000 ? S.kombo + 1 : 1; S.komboZaman = simdi;
@@ -333,6 +354,15 @@ function begeni(o) {
   }
 }
 
+// Takip/paylaşımda LED ekranın üstünde küçük havai fişekler
+function havaiFisek(n) {
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    const x = rnd(-7, 7), y = rnd(5.5, 7.5), z = rnd(-12.5, -10);
+    parca.patlama(x, y, z, new THREE.Color().setHSL(Math.random(), 1, 0.6), 60, 4, 1.3, 2.5);
+    ses.efekt('pop');
+  }, i * 350);
+}
+
 // ---------- Ağ ----------
 function olay(o) {
   switch (o.tur) {
@@ -341,8 +371,8 @@ function olay(o) {
     case 'sohbet': sohbet(o); break;
     case 'begeni': begeni(o); break;
     case 'skor': kulup.skorAyarla(o.liste || []); break;
-    case 'takip': katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `➕ ${o.kullanici?.ad} takip etti`); ses.konus('takip', 3, 6); ses.efekt('ding'); break;
-    case 'paylasim': katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `🔁 ${o.kullanici?.ad} paylaştı`); ses.konus('paylas', 3, 6); break;
+    case 'takip': havaiFisek(2); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `➕ ${o.kullanici?.ad} takip etti`); ses.konus('takip', 3, 6); ses.efekt('ding'); break;
+    case 'paylasim': havaiFisek(3); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `🔁 ${o.kullanici?.ad} paylaştı`); ses.konus('paylas', 3, 6); break;
     case 'giris': {
       katilimciEkle(o.kullanici);
       const simdi = performance.now();
@@ -392,6 +422,7 @@ function kameraGuncelle(dt, t) {
   let hx = ana.x * 0.25, hz = ana.z * 0.08, uzak = 1;
   if (S.odak) {
     if (performance.now() > S.odak.bitis) S.odak = null;
+    else if (S.odak.led) { hx = 0; hz = -8; uzak = 0.62; }
     else if (S.odak.genis) { hx = 0; hz = 1.5; uzak = 1.03; }
     else { hx = S.odak.x * 0.4; hz = S.odak.z * 0.2; uzak = 0.9; }
   }
@@ -430,7 +461,7 @@ function dongu() {
   const turbo = simdi < S.turboBitis; ana.carpan = turbo ? 1.8 : 1; arayuz.turbo(turbo);
 
   // Kir & temizlik
-  kir.guncelle(dt);
+  kir.guncelle(dt); temizYazilariGuncelle(dt);
   const toplam = kir.toplam();
   S.tepeKir = Math.max(S.tepeKir, toplam);
   const temizlik = Math.max(0, Math.min(100, 100 * (1 - toplam / 32)));
