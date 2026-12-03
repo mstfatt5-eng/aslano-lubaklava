@@ -10,6 +10,8 @@ const OTUR_X = 8.37, OTUR_Y = 0.42, YAKLAS_X = 6.3;
 const SIRA_RENK = ['#ffd700', '#e4ecf5', '#f0a060'];
 const KAPI = { x: 0, z: 16.5 };
 const SECILEBILIR = KARAKTERLER.filter(k => k !== 'mini_male_e' && k !== 'mini_male_d');
+// Aynı kişi her yerde aynı karakterle görünsün (VİP koltuğu, kurye)
+export const karakterSec = anahtar => SECILEBILIR[hash(anahtar) % SECILEBILIR.length];
 
 // Fotoğraflı isim etiketi (VİP koltukları ve kirlerin üstünde kullanılır)
 export function kisiEtiketi(k, renk, { tac = false, on = '' } = {}) {
@@ -70,7 +72,7 @@ export class VipAlan {
   }
 
   getir(k, ky, hemenOtur) {
-    const ad = SECILEBILIR[hash(k.anahtar) % SECILEBILIR.length];
+    const ad = karakterSec(k.anahtar);
     const m = isci(ad, { boy: 1.85, aletli: false, baret: null, tank: false });
     if (!m) return null;
     const p = { ...k, m, koltukZ: ky.z };
