@@ -119,7 +119,8 @@ function skorEkle(k, elmas, test) {
   if (skor.gun !== bugun()) skor = { gun: bugun(), kisiler: {} };
   const hedef = test ? testSkor : skor.kisiler;
   const id = k?.id || k?.ad || 'anonim';
-  const e = hedef[id] ||= { ad: k?.ad || 'Biri', foto: null, elmas: 0 };
+  const e = hedef[id] ||= { id, ad: k?.ad || 'Biri', foto: null, elmas: 0 };
+  e.id ||= id;
   e.ad = k?.ad || e.ad; e.foto = k?.foto || e.foto; e.elmas += elmas;
   if (!test) { clearTimeout(kayitZamanlayici); kayitZamanlayici = setTimeout(() => fs.writeFile(SKOR_DOSYA, JSON.stringify(skor), () => {}), 2000); }
   yayinla(skorOlayi());

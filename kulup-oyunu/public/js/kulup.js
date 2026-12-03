@@ -171,23 +171,23 @@ export class Kulup {
     const vipZemin = kutu(3.6, 0.2, 12, std(0x1d0f2c, { roughness: 0.5 }), 8.2, 0.1, -2, false);
     for (let k = 0; k < 3; k++) {
       const z = -6.5 + k * 4.2;
-      const koltuk = kutu(1.1, 0.55, 3, std(0x6a1fb0, { roughness: 0.7 }), 9.3, 0.45, z);
-      kutu(0.35, 0.9, 3, std(0x5a1898, { roughness: 0.7 }), 9.75, 0.75, z);
+      const koltuk = kutu(1.1, 0.55, 3, std(0x6a1fb0, { roughness: 0.7 }), 8.55, 0.45, z);
+      kutu(0.35, 0.9, 3, std(0x5a1898, { roughness: 0.7 }), 9.0, 0.75, z);
       const masaV = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 24), std(0x111111, { metalness: 0.8, roughness: 0.15 }));
-      masaV.position.set(8.1, 0.62, z); masaV.castShadow = true; S.add(masaV);
-      const ayakV = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.45, 8), std(0xcca23a, { metalness: 1, roughness: 0.3 })); ayakV.position.set(8.1, 0.38, z); S.add(ayakV);
-      const mum = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), neon(0xffc060)); mum.position.set(8.1, 0.72, z); S.add(mum);
+      masaV.position.set(7.3, 0.62, z); masaV.castShadow = true; S.add(masaV);
+      const ayakV = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.45, 8), std(0xcca23a, { metalness: 1, roughness: 0.3 })); ayakV.position.set(7.3, 0.38, z); S.add(ayakV);
+      const mum = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), neon(0xffc060)); mum.position.set(7.3, 0.72, z); S.add(mum);
       this.hareketli.push(t => { mum.scale.setScalar(0.8 + Math.sin(t * 13 + k) * 0.15 + Math.random() * 0.1); });
-      this.engel(7.5, z - 1.6, 10, z + 1.6);
+      this.engel(6.75, z - 1.6, 10, z + 1.6);
     }
     // Kadife ip direkleri
     for (let k = 0; k < 5; k++) {
       const z = -7.8 + k * 2.9;
       const direk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 10), std(0xd4af37, { metalness: 1, roughness: 0.25 }));
-      direk.position.set(6.45, 0.7, z); direk.castShadow = true; S.add(direk);
+      direk.position.set(5.85, 0.7, z); direk.castShadow = true; S.add(direk);
       if (k < 4 && k !== 1 && k !== 2) {
         const ip = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.9, 6), std(0xb0103a, { roughness: 0.6 }));
-        ip.rotation.x = Math.PI / 2; ip.position.set(6.45, 1.05, z + 1.45); S.add(ip);
+        ip.rotation.x = Math.PI / 2; ip.position.set(5.85, 1.05, z + 1.45); S.add(ip);
       }
     }
     const vipYazi = neonYazi('VIP', '#ffd24a', 1.2); vipYazi.rotation.y = -Math.PI / 2; vipYazi.position.set(9.9, 4.2, -2); S.add(vipYazi);

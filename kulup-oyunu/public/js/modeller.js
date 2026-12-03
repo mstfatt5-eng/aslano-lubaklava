@@ -63,6 +63,7 @@ export function karakter(ad, { boy = 1.9 } = {}) {
     tutUst: eylem(suz(klip['holding-both'], UST, 'tutUst')),
     dans: ['emote-yes', 'jump', 'interact-left', 'interact-right', 'pick-up', 'emote-no'].filter(n => klip[n]).map(n => eylem(klip[n])),
     alkis: klip['emote-yes'] ? eylem(klip['emote-yes']) : null,
+    otur: klip.sit ? eylem(klip.sit) : null,
   };
   return { kok, govde, sahne, kemik, mixer, e, olcek, ad, kenney: true, kafaUst: kutu.max.y * olcek };
 }

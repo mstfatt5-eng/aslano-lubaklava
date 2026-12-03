@@ -13,6 +13,7 @@ import { Parcaciklar, kamyonModel, kenneyKamyon } from './efektler.js';
 import { Ses } from './ses.js';
 import { Arayuz, hash } from './arayuz.js';
 import { serbestBirak } from './bellek.js';
+import { VipAlan } from './vip.js';
 
 const URL_P = new URLSearchParams(location.search);
 const TEST = URL_P.has('test');
@@ -95,6 +96,9 @@ function karakterSil(ajan) {
   if (m.mixer) { m.mixer.stopAllAction(); m.mixer.uncacheRoot(m.sahne); }
   serbestBirak(ajan.kok);
 }
+
+// VİP köşesi (günün en iyi 3'ü) — karakterSil tanımlandıktan sonra
+const vip = new VipAlan(sahne, kulup, { karakterSil, parca });
 
 // DJ
 const djModel = isci('mini_male_d', { boy: 1.9, aletli: false, baret: null, tank: false });
@@ -281,6 +285,7 @@ function hediyeEtkisi(h) {
 function hediyeGeldi(o) {
   const { kullanici, hediye } = o;
   katilimciEkle(kullanici);
+  vip?.kutla(kullanici);
   const { etki, buyuk, tanim } = hediyeEtkisi(hediye);
   const adet = Math.min(Math.max(1, hediye.adet || 1), ayar.seriHediyeMaxTekrar ?? 10);
   const ikon = tanim?.ikon || (buyuk ? '🦁' : '🎁');
@@ -391,7 +396,7 @@ function olay(o) {
     case 'hediye': hediyeGeldi(o); break;
     case 'sohbet': sohbet(o); break;
     case 'begeni': begeni(o); break;
-    case 'skor': kulup.skorAyarla(o.liste || []); break;
+    case 'skor': kulup.skorAyarla(o.liste || []); vip?.guncelle(o.liste || []); break;
     case 'takip': havaiFisek(2); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `➕ ${o.kullanici?.ad} takip etti`); ses.konus('takip', 3, 6); ses.efekt('ding'); break;
     case 'paylasim': havaiFisek(3); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `🔁 ${o.kullanici?.ad} paylaştı`); ses.konus('paylas', 3, 6); break;
     case 'giris': {
@@ -422,9 +427,9 @@ if (TEST) {
     if (e.key === 'g') olay({ tur: 'giris', kullanici: sahteKisi() });
     if ('qwert'.includes(e.key)) olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: String('qwert'.indexOf(e.key) + 1) });
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
-    if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 3;
+    if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { vip, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -448,6 +453,7 @@ function kameraGuncelle(dt, t) {
     else { hx = S.odak.x * 0.4; hz = S.odak.z * 0.2; uzak = 0.9; }
   }
   if (S.mod === 'parti') { hx = Math.sin(t * 0.3) * 1.5; hz = -1; uzak = 0.92 + Math.sin(t * 0.5) * 0.03; }
+  if (S.yakin === 3) { kamera.position.set(1.6, 4.4, -2.3); kamera.lookAt(8.4, 1.6, -2.3); return; }
   if (S.yakin) { const h = S.yakin === 2 && dj ? dj : ana, r = h.kok.rotation.y + 0.5; kamera.position.set(h.x + Math.sin(r) * 5.5, 3.4 + (h.kok.position.y || 0), h.z + Math.cos(r) * 5.5); kamera.lookAt(h.x, 1.1 + (h.kok.position.y || 0), h.z); return; }
   kamHedef.x += (hx - kamHedef.x) * Math.min(1, dt * 1.5);
   kamHedef.z += (hz - kamHedef.z) * Math.min(1, dt * 1.5);
@@ -481,7 +487,7 @@ function dongu() {
   const turbo = simdi < S.turboBitis; ana.carpan = turbo ? 1.8 : 1; arayuz.turbo(turbo);
 
   // Kir & temizlik
-  kir.guncelle(dt); temizYazilariGuncelle(dt);
+  kir.guncelle(dt); temizYazilariGuncelle(dt); vip.kare(dt, t);
   const toplam = kir.toplam();
   S.tepeKir = Math.max(S.tepeKir, toplam);
   const temizlik = Math.max(0, Math.min(100, 100 * (1 - toplam / 32)));
