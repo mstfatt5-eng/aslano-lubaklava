@@ -50,6 +50,7 @@ sahne.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 sahne.environmentIntensity = 0.25;
 
 const kamera = new THREE.PerspectiveCamera(54, 9 / 16, 0.1, 120);
+kamera.layers.enable(1); // katman 1: etiketler (zemin yansımasına girmez)
 const besteci = new EffectComposer(renderer);
 besteci.addPass(new RenderPass(sahne, kamera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(540, 960), 0.75, 0.45, 0.72);
@@ -130,7 +131,7 @@ const yaziHavuz = (() => {
   g.font = '62px Bungee, Arial Black'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 10; g.strokeStyle = '#003a2a'; g.strokeText('TEMİZ!', 128, 52); g.fillStyle = '#3dffb0'; g.fillText('TEMİZ!', 128, 52);
   const doku = new THREE.CanvasTexture(c); doku.colorSpace = THREE.SRGBColorSpace;
-  return Array.from({ length: 6 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: doku, transparent: true, depthTest: false, toneMapped: false })); sp.scale.set(2.2, 0.82, 1); sp.renderOrder = 11; sp.visible = false; sp.userData.omur = 0; sahne.add(sp); return sp; });
+  return Array.from({ length: 6 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: doku, transparent: true, depthTest: false, toneMapped: false })); sp.scale.set(2.2, 0.82, 1); sp.renderOrder = 11; sp.layers.set(1); sp.visible = false; sp.userData.omur = 0; sahne.add(sp); return sp; });
 })();
 function temizYazisi(x, z) {
   const sp = yaziHavuz.find(s => !s.visible) || yaziHavuz.reduce((a, b) => (a.userData.omur < b.userData.omur ? a : b));
@@ -442,7 +443,7 @@ function kameraGuncelle(dt, t) {
   kamPoz.lerp(istenen, Math.min(1, dt * 1.2));
   kamera.position.copy(kamPoz);
   if (S.sarsinti > 0) { kamera.position.x += rnd(-1, 1) * S.sarsinti * 0.5; kamera.position.y += rnd(-1, 1) * S.sarsinti * 0.5; S.sarsinti = Math.max(0, S.sarsinti - dt * 1.5); }
-  kamera.lookAt(kamHedef.x, kamHedef.y, kamHedef.z - 9.6);
+  kamera.lookAt(kamHedef.x, kamHedef.y, kamHedef.z - 11.2);
 }
 
 // ---------- Ana döngü ----------

@@ -387,11 +387,11 @@ export class Kulup {
   ledSkor(g, t, W, H) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '58px Bungee, Arial Black'; g.fillStyle = '#ffe94a'; g.shadowColor = '#ff8a00'; g.shadowBlur = 25;
-    g.fillText('🏆 GÜNÜN EN İYİLERİ', W / 2, 62); g.shadowBlur = 0;
+    g.fillText('🏆 GÜNÜN EN İYİLERİ', W / 2, 108); g.shadowBlur = 0;
     const ilk = this.skor.slice(0, 3), renk = ['#ffd700', '#d8e2ee', '#e3925a'];
     const xs = ilk.length === 1 ? [W / 2] : ilk.length === 2 ? [W * 0.32, W * 0.68] : [W * 0.5, W * 0.18, W * 0.82];
     ilk.forEach((k, i) => {
-      const x = xs[i], y = i === 0 ? 205 : 225, r = i === 0 ? 82 : 66;
+      const x = xs[i], y = i === 0 ? 235 : 250, r = i === 0 ? 70 : 58;
       g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.closePath();
       g.fillStyle = `hsl(${(k.ad || '').length * 40 % 360} 70% 45%)`; g.fill(); g.clip();
       const im = k.foto && this.skorFoto?.get(k.foto);
@@ -403,8 +403,8 @@ export class Kulup {
       g.fillStyle = '#1a0a00'; g.font = '30px Bungee, Arial Black'; g.fillText(String(i + 1), x + r * 0.72, y - r * 0.72 + 2);
       let ad = k.ad || 'Biri'; g.font = '700 38px Rubik, Arial';
       while (g.measureText(ad).width > 290 && ad.length > 3) ad = ad.slice(0, -2) + '…';
-      g.fillStyle = '#fff'; g.fillText(ad, x, y + r + 40);
-      g.font = '30px Bungee, Arial Black'; g.fillStyle = '#00e5ff'; g.fillText(`💎 ${k.elmas}`, x, y + r + 84);
+      g.fillStyle = '#fff'; g.fillText(ad, x, y + r + 34);
+      g.font = '30px Bungee, Arial Black'; g.fillStyle = '#00e5ff'; g.fillText(`💎 ${k.elmas}`, x, y + r + 72);
     });
   }
   ledParti(sure) { this.ledMod = { tur: 'parti', bitis: performance.now() + sure * 1000 }; }
@@ -453,14 +453,11 @@ export class Kulup {
       }
       if (skorSirasi) { this.ledSkor(g, t, W, H); this.ledDoku.needsUpdate = true; return; }
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      const baslik = (this.ayar.oyunAdi || 'GECE KULÜBÜ').toLocaleUpperCase('tr'); let bb = 64;
-      do { g.font = `${bb}px Monoton, Bungee`; bb -= 2; } while (g.measureText(baslik).width > W - 60 && bb > 24);
-      g.fillStyle = '#ffe0fb'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 30;
-      g.fillText(baslik, W / 2, 95); g.shadowBlur = 0;
-      g.font = '56px Bungee, Arial Black'; g.fillStyle = temizlik > 70 ? '#00ff9d' : temizlik > 35 ? '#ffe94a' : '#ff4a6a';
-      g.fillText(`%${Math.round(temizlik)} TEMİZ`, W / 2, 200);
+      /* oyun adı zaten üstteki logoda */ g.shadowBlur = 0;
+      g.font = '96px Bungee, Arial Black'; g.shadowColor = '#000'; g.shadowBlur = 20; g.fillStyle = temizlik > 70 ? '#00ff9d' : temizlik > 35 ? '#ffe94a' : '#ff4a6a';
+      g.fillText(`%${Math.round(temizlik)} TEMİZ`, W / 2, 190); g.shadowBlur = 0;
       g.font = '800 36px Rubik, Arial'; g.fillStyle = '#00e5ff';
-      g.fillText('Hediye at → kulüp dağılsın!', W / 2, 285);
+      g.fillText('Hediye at → kulüp dağılsın!', W / 2, 290);
     }
     this.ledDoku.needsUpdate = true;
   }

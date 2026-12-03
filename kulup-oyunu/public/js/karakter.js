@@ -14,7 +14,7 @@ export function isimEtiketi(metin, renk = '#ffffff') {
   g.fillStyle = renk; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m, 256, 50);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
-  s.scale.set(2.4, 0.45, 1); s.renderOrder = 10;
+  s.scale.set(2.4, 0.45, 1); s.renderOrder = 10; s.layers.set(1); // yansımada görünmesin
   return s;
 }
 

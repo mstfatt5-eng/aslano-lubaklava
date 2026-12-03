@@ -24,11 +24,11 @@ body { display: flex; align-items: center; justify-content: center;
 .golge { text-shadow: 0 0.4cqw 0 #000, 0 0 2cqw rgba(0,0,0,.8); }
 
 /* Üst bölüm (TikTok'un üstteki yayıncı bilgisi için ~9% boşluk) */
-#ust { position: absolute; top: 8.5cqh; left: 3cqw; right: 3cqw; display: flex; flex-direction: column; align-items: center; gap: .8cqh; pointer-events: none; }
-#baslik { display: flex; flex-direction: column; align-items: center; line-height: .9; margin-bottom: .4cqh; }
-#baslik .b1 { font-family: var(--yazi); font-size: 6.4cqw; color: #ffd6f5; transform: rotate(-4deg); margin-bottom: -.6cqw;
+#ust { position: absolute; top: 8cqh; left: 3cqw; right: 3cqw; display: flex; flex-direction: column; align-items: center; gap: .8cqh; pointer-events: none; }
+#baslik { display: flex; flex-direction: column; align-items: center; line-height: 1; margin-bottom: .2cqh; }
+#baslik .b1 { position: relative; z-index: 1; font-family: var(--yazi); font-size: 5.6cqw; color: #fff0fc; transform: rotate(-3deg); margin-bottom: .3cqw;
   text-shadow: 0 0 .6cqw #fff, 0 0 1.6cqw #ff2bd6, 0 0 3.5cqw #ff2bd6, 0 0 6cqw #c0009a; }
-#baslik .b2 { font-family: var(--neon); font-size: 7.6cqw; color: #d9fbff; letter-spacing: .4cqw;
+#baslik .b2 { font-family: var(--neon); font-size: 6.6cqw; color: #d9fbff; letter-spacing: .4cqw;
   text-shadow: 0 0 .5cqw #fff, 0 0 1.4cqw #00e5ff, 0 0 3cqw #00b8ff, 0 0 6cqw #0077ff; animation: neonTitre 7s infinite; }
 @keyframes neonTitre { 0%, 91%, 93.5%, 100% { opacity: 1; } 92%, 93% { opacity: .45; } 92.5% { opacity: .9; } }
 #temizlik { position: relative; width: 72cqw; height: 4.6cqw; border-radius: 3cqw; background: rgba(10,0,25,.75);
@@ -79,8 +79,8 @@ body { display: flex; align-items: center; justify-content: center;
 #altyazi .k.m { color: #22b8ff; }
 #altyazi.cik { opacity: 0; transition: opacity .4s; }
 
-#komut-yardim { position: absolute; left: 50%; transform: translateX(-50%); top: 30cqh; font-size: 2.3cqw; white-space: nowrap;
-  background: rgba(0,0,0,.6); padding: .8cqw 2.4cqw; border-radius: 3cqw; font-family: var(--metin); font-weight: 800;
+#komut-yardim { font-size: 2.3cqw; white-space: nowrap; margin-top: .3cqh;
+  background: rgba(0,0,0,.6); padding: .8cqw 2.4cqw; border-radius: 3cqw; font-family: var(--metin);
   border: .25cqw solid rgba(0,229,255,.6); }
 #komut-yardim b { color: #00e5ff; font-size: 3cqw; }
 
