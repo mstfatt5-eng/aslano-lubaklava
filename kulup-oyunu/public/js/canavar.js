@@ -55,8 +55,7 @@ function govdeYap() {
     color: 0x2fae18, emissive: 0x0e5a00, emissiveIntensity: 0.6, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.85, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   birikinti.rotation.x = -Math.PI / 2; birikinti.position.y = 0.09; kok.add(birikinti);
-  const isik = new THREE.PointLight(0x6aff30, 18, 9, 1.6); isik.position.y = 1.4; kok.add(isik);
-  return { kok, govde, govdeMat, gozler, agiz, damlalar, birikinti, isik };
+  return { kok, govde, govdeMat, gozler, agiz, damlalar, birikinti };
 }
 
 // Hasar yazıları (küçük havuz)
@@ -77,6 +76,8 @@ export class Canavar {
     this.sarsinti = sarsinti; this.efekt = efekt; this.bitti = bitti;
     this.aktif = false; this.m = null;
     this.yazilar = hasarHavuzu(sahne);
+    // kalıcı yeşil ışık (sonradan ışık eklemek shader derlemesine yol açar)
+    this.isik = new THREE.PointLight(0x6aff30, 0, 9, 1.6); sahne.add(this.isik);
   }
 
   get oran() { return this.aktif ? Math.max(0, this.hp / this.maxHp) : 0; }
@@ -132,7 +133,7 @@ export class Canavar {
 
   temizle() {
     if (this.m) { serbestBirak(this.m.kok); this.m = null; }
-    this.aktif = false;
+    this.aktif = false; this.isik.intensity = 0;
   }
 
   balcikTukur(hedef) {
@@ -192,7 +193,7 @@ export class Canavar {
     m.govde.rotation.y += (Math.max(-0.9, Math.min(0.9, yon)) - m.govde.rotation.y) * Math.min(1, dt * 3);
     for (const g of m.gozler) { g.bebek.position.x = Math.sin(t * 0.7) * 0.03; g.g.scale.y = (Math.sin(t * 1.3) > 0.985) ? 0.15 : 1; }
     for (const [i, d] of m.damlalar.entries()) d.position.y = 1.75 + Math.sin(t * 3 + i) * 0.06;
-    m.isik.intensity = 16 + Math.sin(t * 4) * 4;
+    this.isik.intensity = 16 + Math.sin(t * 4) * 4; this.isik.position.set(k.x, k.y + 1.4, k.z);
 
     if (this.durum === 'cikiyor') {
       k.y = Math.min(0, -2.6 + this.zaman * 1.6);

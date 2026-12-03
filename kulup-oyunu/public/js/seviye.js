@@ -29,6 +29,10 @@ export class KulupSeviye {
     this.sahne = sahne; this.kulup = kulup; this.parca = parca;
     this.seviye = 0; this.kurulan = new Set(); this.parcalar = {};
     this.zaman = { konfeti: 20, ates: 6, fisek: 15 };
+    // Işıklar baştan (kapalı) eklenir: sonradan ışık eklemek tüm shader'ları yeniden derletir (takılma)
+    this.diskoSpot = new THREE.SpotLight(0xffe08a, 0, 22, 0.45, 0.6, 1.2); this.diskoSpot.position.set(0, 5.5, -1.2);
+    this.diskoHedef = new THREE.Object3D(); this.diskoHedef.position.set(0, 0, -4); sahne.add(this.diskoHedef); this.diskoSpot.target = this.diskoHedef; sahne.add(this.diskoSpot);
+    this.atesIsik = new THREE.PointLight(0xff7a20, 0, 12, 1.4); this.atesIsik.position.set(0, 2.5, -10); sahne.add(this.atesIsik);
   }
 
   ayarla(sev) {
@@ -52,8 +56,7 @@ export class KulupSeviye {
       const top = this.kulup.diskoTopu;
       top.material = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: 0.1, flatShading: true, emissive: 0x4a3000, emissiveIntensity: 0.6 });
       top.scale.setScalar(1.25);
-      const isik = new THREE.SpotLight(0xffe08a, 40, 22, 0.45, 0.6, 1.2); isik.position.set(0, 5.5, -1.2);
-      const hedef = new THREE.Object3D(); hedef.position.set(0, 0, -4); S.add(hedef); isik.target = hedef; S.add(isik);
+      const isik = this.diskoSpot, hedef = this.diskoHedef;
       // duvarlarda dönen ışık benekleri
       const benekGeo = new THREE.CircleGeometry(0.18, 8);
       const benekler = new THREE.InstancedMesh(benekGeo, parlak(0xfff2c0, 0.5), 60);
@@ -90,7 +93,7 @@ export class KulupSeviye {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x1a1a1f, metalness: 0.9, roughness: 0.3 }));
         m.position.set(x, 0.3, -10.6); S.add(m); memeler.push(m);
       }
-      const isik = new THREE.PointLight(0xff7a20, 0, 12, 1.4); isik.position.set(0, 2.5, -10); S.add(isik);
+      const isik = this.atesIsik;
       this.parcalar.ates = { memeler, isik, kalan: 0 };
     }
     // 6: havai fişek tavanı (kurulacak obje yok, kare() içinde)
