@@ -167,6 +167,8 @@ function hataAciklama(tur, detay, ad) {
     return `@${ad} şu an canlı yayında görünmüyor. Önce LIVE Studio'dan yayını başlat, oyun kendisi bağlanacak.`;
   if (tur === 'InvalidUniqueIdError' || d.includes('unique') || d.includes('not found') || d.includes('user_not_found'))
     return `"${ad}" diye bir TikTok kullanıcısı bulunamadı. KULLANICI-ADI.bat ile kullanıcı adını düzelt.`;
+  if (d.includes('business plan') || d.includes('pricing'))
+    return 'Bağlantı aracının bu özelliği ücretli. (Bu sürümde kapatıldı; hâlâ görüyorsan ekran görüntüsünü gönder.)';
   if (tur === 'SignatureRateLimitError' || tur === 'SignAPIError' || tur === 'SignatureMissingTokensError' || d.includes('rate') || d.includes('sign'))
     return 'Bağlantı aracı (Euler Stream) şu an izin vermedi. Biraz bekle; sık oluyorsa eulerstream.com\'dan ücretsiz anahtar alıp ayarlar.json içindeki "eulerApiKey" alanına yaz.';
   if (d.includes('fetch failed') || d.includes('enotfound') || d.includes('econn') || d.includes('timeout') || tur === 'ConnectTimeoutError')
@@ -186,7 +188,9 @@ async function tiktokBaslat() {
   catch (e) { durum(false, 'tiktok-live-connector yüklenemedi: ' + e.message); return; }
   const { TikTokLiveConnection, WebcastEvent, ControlEvent } = lib;
 
-  const secenek = { enableExtendedGiftInfo: true };
+  // Not: enableExtendedGiftInfo açılırsa hediye listesi imzalı (ücretli Euler "Business" planı isteyen) bir
+  // istekle çekilir ve bağlantı düşer. Hediye adı ve elmas değeri zaten her hediye olayında geliyor.
+  const secenek = { enableExtendedGiftInfo: false };
   if (AYAR.eulerApiKey) secenek.signApiKey = AYAR.eulerApiKey;
   const baglanti = new TikTokLiveConnection(ad, secenek);
   let yenidenZamanlayici = null;
