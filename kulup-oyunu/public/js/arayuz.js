@@ -74,7 +74,8 @@ export class Arayuz {
 
   durum(baglandi, mesaj, test) {
     const el = $('#durum-rozet');
-    el.textContent = (baglandi ? '🟢 ' : '🟠 ') + mesaj;
+    // Yayında izleyiciler ayrıntılı hata görmesin: test dışında kısa bir uyarı (ayrıntı siyah pencerede)
+    el.textContent = (baglandi ? '🟢 ' : '🟠 ') + (test || baglandi ? mesaj : 'TikTok bağlantısı bekleniyor… (ayrıntı siyah pencerede)');
     el.classList.toggle('ok', !!baglandi && !test);
   }
 

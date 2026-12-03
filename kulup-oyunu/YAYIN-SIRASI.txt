@@ -1,0 +1,16 @@
+YAYINA GIRIS SIRASI (TikTok LIVE Studio)
+=========================================
+
+1) BASLAT.bat          -> siyah pencere + oyun penceresi acilir
+                          (ilk seferde TikTok kullanici adini sorar)
+2) TikTok LIVE Studio  -> Kaynak ekle -> Pencere yakalama
+                          -> "Gece Kulubu Temizligi" penceresini sec
+3) LIVE Studio         -> Yayina basla
+4) Siyah pencerede "TikTok yayinina baglandi" yazisini bekle (en fazla ~30 sn)
+
+Diger dosyalar:
+  OYUN-PENCERESI.bat   -> oyun penceresini kapattiysan tekrar acar
+  TEST.bat             -> hediyeleri elle denemek icin test paneli
+  KULLANICI-ADI.bat    -> TikTok kullanici adini degistirir
+
+Siyah pencereyi KAPATMA. Oyun penceresini simge durumuna KUCULTME.

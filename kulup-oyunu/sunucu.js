@@ -161,10 +161,24 @@ function kisi(u) {
   return { id: u.uniqueId || u.userId || 'anonim', ad: u.nickname || u.uniqueId || 'Biri', foto: foto ? '/avatar?u=' + encodeURIComponent(foto) : null };
 }
 
+function hataAciklama(tur, detay, ad) {
+  const d = (detay || '').toLowerCase();
+  if (tur === 'UserOfflineError' || d.includes("isn't online") || d.includes('offline'))
+    return `@${ad} şu an canlı yayında görünmüyor. Önce LIVE Studio'dan yayını başlat, oyun kendisi bağlanacak.`;
+  if (tur === 'InvalidUniqueIdError' || d.includes('unique') || d.includes('not found') || d.includes('user_not_found'))
+    return `"${ad}" diye bir TikTok kullanıcısı bulunamadı. KULLANICI-ADI.bat ile kullanıcı adını düzelt.`;
+  if (tur === 'SignatureRateLimitError' || tur === 'SignAPIError' || tur === 'SignatureMissingTokensError' || d.includes('rate') || d.includes('sign'))
+    return 'Bağlantı aracı (Euler Stream) şu an izin vermedi. Biraz bekle; sık oluyorsa eulerstream.com\'dan ücretsiz anahtar alıp ayarlar.json içindeki "eulerApiKey" alanına yaz.';
+  if (d.includes('fetch failed') || d.includes('enotfound') || d.includes('econn') || d.includes('timeout') || tur === 'ConnectTimeoutError')
+    return 'İnternete ulaşılamadı ya da TikTok cevap vermedi. İnternet bağlantını (VPN varsa kapatıp) kontrol et.';
+  if (tur === 'PremiumFeatureError') return 'Bu bağlantı türü ücretli anahtar istiyor. eulerstream.com anahtarı gerekli.';
+  return `(${tur}) ${detay}`;
+}
+
 async function tiktokBaslat() {
   const ad = (AYAR.tiktokKullaniciAdi || '').replace(/^@/, '').trim();
   if (!ad || ad.startsWith('BURAYA')) {
-    durum(false, 'ayarlar.json içine TikTok kullanıcı adını yaz. Şimdilik TEST modunda çalışıyor.');
+    durum(false, 'TikTok kullanıcı adı girilmemiş. BASLAT.bat ya da KULLANICI-ADI.bat ile gir. Şimdilik TEST modunda çalışıyor.');
     return;
   }
   let lib;
@@ -183,7 +197,10 @@ async function tiktokBaslat() {
       const st = await baglanti.connect();
       durum(true, `TikTok yayınına bağlandı (@${ad}, oda ${st.roomId})`);
     } catch (e) {
-      durum(false, `TikTok'a bağlanılamadı (${e?.constructor?.name || 'hata'}: ${e?.message || e}). 30 sn sonra tekrar denenecek.`);
+      const tur = e?.constructor?.name || 'Hata';
+      const detay = [e?.message, ...(e?.errors || []).map(x => x?.message)].filter(Boolean).join(' | ');
+      durum(false, `TikTok'a bağlanılamadı — ${hataAciklama(tur, detay, ad)} 30 sn sonra tekrar denenecek.`);
+      log(`   (teknik ayrıntı: ${tur}: ${detay || e})`);
       yenidenZamanlayici = setTimeout(baglan, 30_000);
     }
   }

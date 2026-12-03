@@ -16,6 +16,7 @@ import { serbestBirak } from './bellek.js';
 
 const URL_P = new URLSearchParams(location.search);
 const TEST = URL_P.has('test');
+if (URL_P.has('pencere')) document.body.classList.add('pencere');
 const rnd = (a, b) => a + Math.random() * (b - a);
 const sec = a => a[Math.floor(Math.random() * a.length)];
 
@@ -37,8 +38,14 @@ const tuval = document.getElementById('tuval');
 const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
 // Kalite: "yuksek" (yansıma + gölge), "orta" (yansımasız), "dusuk" (yansımasız, gölgesiz, düşük çözünürlük)
 const KALITE = ['yuksek', 'orta', 'dusuk'].includes(ayar.kalite) ? ayar.kalite : 'yuksek';
-const tabanPR = Math.min(devicePixelRatio, KALITE === 'yuksek' ? 1.5 : KALITE === 'orta' ? 1 : 0.8);
-let piksel = tabanPR;
+// Görüntü her zaman ~1080x1920 iç çözünürlükte çizilir (pencere küçük olsa bile keskin kenarlar).
+// "yuksek": tam 1080x1920'ye kadar süper örnekleme, "orta": ekran çözünürlüğü, "dusuk": biraz altı.
+let kaliteCarpan = 1; // bilgisayar zorlanırsa otomatik düşer
+function tabanPR(yukseklik) {
+  if (KALITE === 'yuksek') return Math.min(2.5, Math.max(devicePixelRatio, 1920 / Math.max(1, yukseklik)));
+  return Math.min(devicePixelRatio, KALITE === 'orta' ? 1.25 : 0.85);
+}
+let piksel = 1;
 renderer.setPixelRatio(piksel);
 renderer.shadowMap.enabled = KALITE !== 'dusuk'; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -59,6 +66,8 @@ besteci.addPass(new OutputPass());
 
 function boyutla() {
   const r = tuval.parentElement.getBoundingClientRect();
+  piksel = Math.max(0.5, tabanPR(r.height) * kaliteCarpan);
+  renderer.setPixelRatio(piksel); besteci.setPixelRatio(piksel);
   renderer.setSize(r.width, r.height, false); besteci.setSize(r.width, r.height);
   kamera.aspect = r.width / r.height; kamera.updateProjectionMatrix();
 }
@@ -455,10 +464,9 @@ function otomatikKalite(fps) {
   if (TEST || document.hidden) return;
   fpsGecmis.push(fps); if (fpsGecmis.length < 8) return;
   const ort = fpsGecmis.reduce((a, b) => a + b, 0) / fpsGecmis.length; fpsGecmis.length = 0;
-  if (ort < 40 && piksel > 0.6) {
-    piksel = Math.max(0.6, +(piksel - 0.1).toFixed(2));
-    renderer.setPixelRatio(piksel); besteci.setPixelRatio(piksel); boyutla();
-    console.info('Performans: çözünürlük oranı', piksel);
+  if (ort < 40 && kaliteCarpan > 0.5) {
+    kaliteCarpan = Math.max(0.5, +(kaliteCarpan - 0.1).toFixed(2)); boyutla();
+    console.info('Performans: çözünürlük çarpanı', kaliteCarpan, 'oran', piksel);
   }
 }
 function dongu() {

@@ -9,35 +9,37 @@ Sabah açıp akşama kadar bırakabilirsin.
 
 1. **Node.js kur:** https://nodejs.org → "LTS" sürümünü indir ve kur (hep İleri).
 2. Bu klasörü bilgisayarında kalıcı bir yere koy (ör. `C:\KulupOyunu`).
-3. **`ayarlar.json`** dosyasını Not Defteri ile aç ve şu satırı değiştir:
-   ```
-   "tiktokKullaniciAdi": "senin_tiktok_kullanici_adin",
-   ```
-   (Başında @ olmadan, sadece kullanıcı adı.)
+3. **`BASLAT.bat`** dosyasına çift tıkla. İlk seferde TikTok kullanıcı adını sorar
+   (@ olmadan yaz, Enter'a bas); bir kere kaydeder, bir daha sormaz.
+   Değiştirmek istersen: **`KULLANICI-ADI.bat`**.
 
-## 2. Her yayında
+## 2. Yayına giriş sırası (TikTok LIVE Studio)
 
-1. TikTok'ta canlı yayını aç.
-2. **`BASLAT.bat`** dosyasına çift tıkla. İki pencere açılır:
-   - Oyun ekranı: http://localhost:3000/
-   - Test paneli: http://localhost:3000/test.html
-3. Siyah pencerede `TikTok yayınına bağlandı` yazısını gör. Yazmıyorsa yayın açık
-   olmayabilir; program 30 saniyede bir kendisi tekrar dener.
-4. Siyah pencereyi **kapatma**. Oyun onun sayesinde çalışıyor. Çökerse kendini
-   yeniden başlatır.
+1. **`BASLAT.bat`** → siyah sunucu penceresi açılır, birkaç saniye sonra oyun
+   kendi dikey penceresinde açılır. Siyah pencereyi **kapatma** (küçültebilirsin).
+2. **TikTok LIVE Studio**'yu aç → Kaynak ekle → **Pencere yakalama** →
+   listeden **"Gece Kulübü Temizliği"** penceresini seç. Kaynağı dikey sahneye tam
+   oturt (köşeden sürükleyerek tüm ekranı kaplasın).
+3. Ses için: LIVE Studio'da masaüstü/uygulama sesi açık olsun (müzik ve konuşmalar
+   oyun penceresinden gelir).
+4. LIVE Studio'da **Yayına başla**.
+5. Siyah pencerede **"TikTok yayınına bağlandı"** yazısını bekle (yayın açıldıktan
+   sonra en fazla ~30 sn). Bağlanınca oyunun altındaki turuncu yazı kaybolur.
+6. Yayın bitince: LIVE Studio'da yayını bitir, sonra oyun penceresini ve siyah
+   pencereyi kapat.
 
-## 3. OBS'ye ekleme
+İpuçları:
+- Oyun penceresini yanlışlıkla kapatırsan **`OYUN-PENCERESI.bat`** ile tekrar aç.
+- Oyun penceresinin üstüne başka pencere gelse de oyun çalışmaya devam eder;
+  yine de küçültme (simge durumuna alma), yoksa yakalama siyah görünebilir.
+- Hediyeleri elle denemek için **`TEST.bat`** (test paneli açılır). Yayında
+  denersen izleyiciler de görür.
 
-1. OBS'de tuvali dikey yap: **Ayarlar → Video → Temel çözünürlük `1080x1920`**,
-   Çıkış çözünürlüğü de `1080x1920`.
-2. **Kaynaklar → + → Tarayıcı (Browser)**:
-   - ✅ **Yerel dosya** kutusunu işaretle ve bu klasördeki **`OBS.html`** dosyasını seç.
-     (OBS, BASLAT.bat'tan önce açılsa bile oyun sunucusu açılınca ekran kendiliğinden gelir.)
-   - Genişlik `1080`, Yükseklik `1920`
-   - ✅ **Sesi OBS üzerinden kontrol et** (Control audio via OBS) — müzik ve sesin yayına gitmesi için
-   - ⬜ "Görünür değilken kaynağı kapat" kutusu **boş** kalsın
-3. TikTok LIVE Studio kullanıyorsan: aynı adresi "Bağlantı / Link" kaynağı olarak
-   ekle ya da tarayıcıdaki oyun penceresini "Pencere yakalama" ile al.
+## 3. OBS ile yayın (isteğe bağlı)
+
+OBS kullanırsan: tuval `1080x1920`, **Kaynaklar → + → Tarayıcı** → ✅ Yerel dosya →
+bu klasördeki **`OBS.html`**, genişlik `1080`, yükseklik `1920`,
+✅ "Sesi OBS üzerinden kontrol et". Bu durumda oyun penceresine gerek yok.
 
 ## 4. Ses kayıtları
 
@@ -86,11 +88,16 @@ kendisi biraz düşürür.
 - **Bir hediye yanlış etki yapıyor ya da konfeti çıkarıyor:** Siyah pencerede gelen
   hediyenin TikTok'taki gerçek adı yazar (ör. `🎁 Ayşe → Tea x1`). O adı
   `ayarlar.json` içinde ilgili hediyenin `isimler` listesine ekle.
-- **TikTok'a hiç bağlanamıyor:** Bağlantı için ücretsiz bir aracı servis (Euler
-  Stream) kullanılıyor. Çok sık "bağlanılamadı" görürsen eulerstream.com'dan
-  ücretsiz bir API anahtarı al ve `ayarlar.json` içinde `"eulerApiKey"` alanına yaz.
-- **Tarayıcıda ses yok:** Ekrana bir kere tıkla (tarayıcılar bunu ister). OBS'de
-  gerekmez.
+- **TikTok'a bağlanamıyor:** Siyah pencere sebebini Türkçe yazar:
+  - *"canlı yayında görünmüyor"* → önce LIVE Studio'dan yayını başlat; oyun 30 sn
+    içinde kendisi bağlanır.
+  - *"kullanıcı bulunamadı"* → `KULLANICI-ADI.bat` ile adı düzelt.
+  - *"Bağlantı aracı izin vermedi"* → bağlantı ücretsiz bir aracı servis (Euler
+    Stream) üzerinden yapılıyor. Sık oluyorsa eulerstream.com'dan ücretsiz API
+    anahtarı al ve `ayarlar.json` içinde `"eulerApiKey"` alanına yaz.
+  - *"İnternete ulaşılamadı"* → internetini kontrol et, VPN varsa kapat.
+- **Ses yok:** Oyun penceresinde ses kendiliğinden başlar. Normal tarayıcıda açtıysan
+  ekrana bir kere tıkla.
 - **Klavyeyle test:** `http://localhost:3000/?test=1` adresinde 1–8 tuşları hediye,
   `f` takip, `s` paylaşım, `l` beğeni, `q`–`t` sohbet komutu, `p` partiyi tetikler.
 
