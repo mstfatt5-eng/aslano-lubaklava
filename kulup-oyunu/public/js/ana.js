@@ -27,7 +27,7 @@ catch (e) { // Sunucu henüz açılmadıysa (OBS önce açıldıysa) birkaç san
   throw e;
 }
 // Yazı tipleri (LED ekran ve etiketler kanvasa çizildiği için önceden yüklenmeli)
-await Promise.all(['40px Bungee', '900 40px Rubik', '700 40px Rubik'].map(f => document.fonts.load(f, 'Aa ĞÜŞİÖÇğüşıöç'))).catch(() => {});
+await Promise.all(['40px Bungee', '900 40px Rubik', '700 40px Rubik', '40px Monoton'].map(f => document.fonts.load(f, 'Aa ĞÜŞİÖÇğüşıöç'))).catch(() => {});
 const arayuz = new Arayuz(ayar);
 const ses = new Ses(ayar, (m, s) => arayuz.altyazi(m, s));
 await ses.yukle();
@@ -152,6 +152,12 @@ kir.yereDusunce = k => {
 
 function oyuncuYakini() { const p = kulup.rastgeleBos({ x: ana.x, z: ana.z, yaricap: 3 }); return p; }
 
+function yardimDolu() { // çok fazla yardımcı varsa yenisini getirmek yerine mevcutların süresini uzat
+  const aktif = yardimcilar.filter(y => !y.cikiyor);
+  if (aktif.length < 8) return false;
+  for (const y of aktif) { y.bitis += 10000; parca.patlama(y.ajan.x, 1.5, y.ajan.z, new THREE.Color(0x00ff9d), 15, 2, 0.8, 2); }
+  ses.efekt('yardim'); return true;
+}
 const ETKILER = {
   yaprak() {
     ses.efekt('pop');
@@ -197,12 +203,14 @@ const ETKILER = {
     S.odak = { x: -3, z: zz, bitis: performance.now() + 2500 };
   },
   robot(k) {
+    if (yardimDolu()) return;
     ses.efekt('yardim');
     const r = new Robot(kulup, kir); r.kok.position.set(rnd(-2, 2), 0, 15.5); sahne.add(r.kok);
     const et = isimEtiketi(k?.ad ? '🤖 ' + k.ad : 'ROBOT', '#00e5ff'); et.position.y = 1.6; et.scale.multiplyScalar(0.7); r.kok.add(et);
     yardimcilar.push({ ajan: r, bitis: performance.now() + 30000 });
   },
   ekip(k) {
+    if (yardimDolu()) return;
     ses.efekt('yardim');
     const renkler = [0xff7a00, 0x00c8ff, 0xff2bd6];
     for (let i = 0; i < 3; i++) {

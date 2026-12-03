@@ -453,8 +453,10 @@ export class Kulup {
       }
       if (skorSirasi) { this.ledSkor(g, t, W, H); this.ledDoku.needsUpdate = true; return; }
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '78px Bungee, Arial Black'; g.fillStyle = '#fff'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 30;
-      g.fillText(this.ayar.oyunAdi || 'GECE KULÜBÜ', W / 2, 95); g.shadowBlur = 0;
+      const baslik = (this.ayar.oyunAdi || 'GECE KULÜBÜ').toLocaleUpperCase('tr'); let bb = 64;
+      do { g.font = `${bb}px Monoton, Bungee`; bb -= 2; } while (g.measureText(baslik).width > W - 60 && bb > 24);
+      g.fillStyle = '#ffe0fb'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 30;
+      g.fillText(baslik, W / 2, 95); g.shadowBlur = 0;
       g.font = '56px Bungee, Arial Black'; g.fillStyle = temizlik > 70 ? '#00ff9d' : temizlik > 35 ? '#ffe94a' : '#ff4a6a';
       g.fillText(`%${Math.round(temizlik)} TEMİZ`, W / 2, 200);
       g.font = '800 36px Rubik, Arial'; g.fillStyle = '#00e5ff';

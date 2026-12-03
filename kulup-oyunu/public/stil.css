@@ -6,7 +6,11 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "Rubik"; font-weight: 300 900; font-display: block; src: url(fontlar/rubik-latin-ext-wght-normal.woff2) format("woff2");
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-:root { --baslik: "Bungee", "Arial Black", Impact, sans-serif; --metin: "Rubik", "Segoe UI", Arial, sans-serif; }
+@font-face { font-family: "Monoton"; font-display: block; src: url(fontlar/monoton-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Monoton"; font-display: block; src: url(fontlar/monoton-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Kaushan Script"; font-display: block; src: url(fontlar/kaushan-script-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Kaushan Script"; font-display: block; src: url(fontlar/kaushan-script-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+:root { --neon: "Monoton", "Bungee", sans-serif; --yazi: "Kaushan Script", cursive; --baslik: "Bungee", "Arial Black", Impact, sans-serif; --metin: "Rubik", "Segoe UI", Arial, sans-serif; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
 body { display: flex; align-items: center; justify-content: center;
@@ -21,8 +25,12 @@ body { display: flex; align-items: center; justify-content: center;
 
 /* Üst bölüm (TikTok'un üstteki yayıncı bilgisi için ~9% boşluk) */
 #ust { position: absolute; top: 8.5cqh; left: 3cqw; right: 3cqw; display: flex; flex-direction: column; align-items: center; gap: .8cqh; pointer-events: none; }
-#baslik { font-family: var(--baslik); font-size: 5.2cqw; letter-spacing: .3cqw; color: #fff;
-  text-shadow: 0 0 1.5cqw #ff2bd6, 0 0 4cqw #ff2bd6, 0 .5cqw 0 #5a0050; }
+#baslik { display: flex; flex-direction: column; align-items: center; line-height: .9; margin-bottom: .4cqh; }
+#baslik .b1 { font-family: var(--yazi); font-size: 6.4cqw; color: #ffd6f5; transform: rotate(-4deg); margin-bottom: -.6cqw;
+  text-shadow: 0 0 .6cqw #fff, 0 0 1.6cqw #ff2bd6, 0 0 3.5cqw #ff2bd6, 0 0 6cqw #c0009a; }
+#baslik .b2 { font-family: var(--neon); font-size: 7.6cqw; color: #d9fbff; letter-spacing: .4cqw;
+  text-shadow: 0 0 .5cqw #fff, 0 0 1.4cqw #00e5ff, 0 0 3cqw #00b8ff, 0 0 6cqw #0077ff; animation: neonTitre 7s infinite; }
+@keyframes neonTitre { 0%, 91%, 93.5%, 100% { opacity: 1; } 92%, 93% { opacity: .45; } 92.5% { opacity: .9; } }
 #temizlik { position: relative; width: 72cqw; height: 4.6cqw; border-radius: 3cqw; background: rgba(10,0,25,.75);
   border: .5cqw solid #fff; overflow: hidden; box-shadow: 0 0 2.5cqw rgba(0,240,255,.6); }
 #temizlik-dolgu { position: absolute; inset: 0; width: 100%; transition: width .4s, background .4s;

@@ -12,7 +12,10 @@ export function kacis(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&a
 export class Arayuz {
   constructor(ayar) {
     this.ayar = ayar;
-    $('#baslik').textContent = ayar.oyunAdi || 'GECE KULÜBÜ TEMİZLİĞİ';
+    const adParca = (ayar.oyunAdi || 'GECE KULÜBÜ TEMİZLİĞİ').trim().split(/\s+/);
+    const son = adParca.length > 1 ? adParca.pop() : '';
+    const kucuk = w => w.toLocaleLowerCase('tr').replace(/(^|\s)\p{L}/gu, m => m.toLocaleUpperCase('tr'));
+    $('#baslik').innerHTML = `<span class="b1">${kacis(kucuk(adParca.join(' ')))}</span>${son ? `<span class="b2">${kacis(son.toLocaleUpperCase('tr'))}</span>` : ''}`;
     document.title = ayar.oyunAdi || document.title;
     const yardimci = new Set(['robot', 'ekip']);
     const lj = $('#lejant');
