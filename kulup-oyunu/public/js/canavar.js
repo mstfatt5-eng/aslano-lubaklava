@@ -80,6 +80,14 @@ export class Canavar {
     this.isik = new THREE.PointLight(0x6aff30, 0, 9, 1.6); sahne.add(this.isik);
   }
 
+  // Açılışta canavar malzemelerinin shader'larını derle (ilk çıkışta takılma olmasın).
+  // Malzemeler dispose edilmez; three.js aynı programı sonraki canavarlarda yeniden kullanır.
+  isit(renderer, kamera) {
+    const m = govdeYap(); m.kok.position.set(0, 0.5, -4); this.sahne.add(m.kok);
+    try { renderer.compile(this.sahne, kamera); } catch (e) { console.warn('canavar ısıtma', e); }
+    m.kok.removeFromParent();
+  }
+
   get oran() { return this.aktif ? Math.max(0, this.hp / this.maxHp) : 0; }
   get kalanSn() { return this.aktif ? Math.max(0, (this.bitis - performance.now()) / 1000) : 0; }
 

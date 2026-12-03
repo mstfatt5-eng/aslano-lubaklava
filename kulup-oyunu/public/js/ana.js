@@ -149,6 +149,8 @@ const canavar = new Canavar(sahne, kulup, kir, parca, {
   sarsinti: v => { S.sarsinti = Math.max(S.sarsinti, v); }, efekt: t => ses.efekt(t), bitti: (s, a) => canavarBitti(s, a),
 });
 
+setTimeout(() => canavar.isit(renderer, kamera), 1500);
+
 // Temizlikçi de kir kalmayınca canavara su sıkar (birikince "-3 Temizlikçi" yazar)
 let temizlikciBirikim = 0;
 const TEMIZLIKCI_KISI = { id: '__temizlikci', ad: 'Temizlikçi' };
