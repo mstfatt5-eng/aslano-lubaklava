@@ -83,6 +83,8 @@ body { display: flex; align-items: center; justify-content: center;
   background: rgba(0,0,0,.6); padding: .8cqw 2.4cqw; border-radius: 3cqw; font-family: var(--metin);
   border: .25cqw solid rgba(0,229,255,.6); }
 #komut-yardim b { color: #00e5ff; font-size: 3cqw; }
+#komut-yardim { transition: opacity .3s, transform .3s; }
+#komut-yardim.degis { opacity: 0; transform: translateY(-1cqh); }
 
 #turbo { font-family: var(--baslik); position: absolute; left: 3cqw; top: 47cqh; font-size: 5cqw; color: #ffe94a; opacity: 0; pointer-events: none;
   text-shadow: 0 0 2cqw #ffb700, 0 .4cqw 0 #000; }

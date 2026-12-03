@@ -25,6 +25,21 @@ export class Arayuz {
     const b = ayar.buyukHediyeAciklama;
     if (b) lj.insertAdjacentHTML('beforeend', `<div class="lj buyuk"><span class="i">${b.ikon}</span><span class="a">${kacis(b.yazi)}</span><span class="e">${kacis(b.aciklama)}</span></div>`);
     lj.insertAdjacentHTML('beforeend', `<div class="lj begeni"><span class="i">❤️</span><span class="a">Beğeni</span><span class="e">${ayar.hizIcinBegeni ?? 100}'de turbo</span></div>`);
+    // Komut şeridi: komutlar ile oyun ipuçları sırayla döner (yeni gelenler oyunu anlasın)
+    const kom = $('#komut-yardim'); this.komutHtml = kom.innerHTML;
+    this.ipuclari = ayar.ipuclari || [
+      '👑 En çok hediye atan <b>3</b> kişi VİP koltuğuna oturur',
+      '⭐ Hediyeler kulübü <b>seviye</b> atlatır, yeni ışıklar açılır',
+      '🦠 Canavar gelince sohbete <b>VUR</b> yaz!',
+      '💬 Yazdıkların kulüpte <b>balon</b> olarak çıkar',
+      '🏃 Hediye atınca <b>senin karakterin</b> içeri koşar',
+    ];
+    this.ipucuAdim = 0; this.ipucuNo = 0;
+    setInterval(() => {
+      if (this.ipucuKilit || !this.ipuclari.length) return;
+      const sonraki = ++this.ipucuAdim % 2 ? this.ipuclari[this.ipucuNo++ % this.ipuclari.length] : this.komutHtml; // komutlar her iki adımda bir
+      kom.classList.add('degis'); setTimeout(() => { kom.innerHTML = sonraki; kom.classList.remove('degis'); }, 300);
+    }, (ayar.ipucuSn ?? 7) * 1000);
     this.altyaziMetin = null;
     this.altyaziZaman = [];
     this.begeniHedef(0, ayar.begeniHedefi ?? 1000);
