@@ -53,17 +53,19 @@ function sesListesi() {
 
 // ---------- Profil fotoğrafı vekili (tarayıcının resmi dokuya basabilmesi için) ----------
 const IZINLI_FOTO = [/\.tiktokcdn\.com$/, /\.tiktokcdn-us\.com$/, /\.tiktokcdn-eu\.com$/, /\.ibyteimg\.com$/, /\.byteimg\.com$/, /\.muscdn\.com$/];
+let avatarHataYazildi = false;
 async function avatarVekil(req, res, adres) {
   try {
     const u = new URL(adres);
     if (u.protocol !== 'https:' || !IZINLI_FOTO.some(r => r.test(u.hostname))) throw new Error('izinsiz adres');
-    const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
+    const r = await fetch(u, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', Referer: 'https://www.tiktok.com/' } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const buf = Buffer.from(await r.arrayBuffer());
     if (buf.length > 3_000_000) throw new Error('çok büyük');
     res.writeHead(200, { 'Content-Type': r.headers.get('content-type') || 'image/jpeg', 'Cache-Control': 'max-age=3600' });
     res.end(buf);
   } catch (e) {
+    if (!avatarHataYazildi) { avatarHataYazildi = true; log(`Profil fotoğrafı alınamadı (${e.message}): ${String(adres).slice(0, 90)}…`); }
     res.writeHead(404); res.end();
   }
 }
@@ -154,10 +156,29 @@ function durum(baglandi, mesaj) {
   yayinla(sonDurum);
 }
 
+// ---------- Hediye numaraları ----------
+// Bazı bağlantılarda hediyenin adı gelmiyor, sadece numarası geliyor. Numara → ad/elmas tablosu:
+const BILINEN_HEDIYELER = {
+  5655: ['Rose', 1], 5269: ['TikTok', 1], 6064: ['GG', 1], 5827: ['Ice Cream Cone', 1],
+  5487: ['Finger Heart', 5], 5658: ['Perfume', 20], 5879: ['Doughnut', 30], 6369: ['Lion', 29999],
+};
+const HEDIYE_ONBELLEK = path.join(KOK, 'hediye-onbellek.json');
+const hediyeTablo = new Map(Object.entries(BILINEN_HEDIYELER).map(([id, [ad, elmas]]) => [String(id), { ad, elmas }]));
+try { for (const [id, h] of Object.entries(JSON.parse(fs.readFileSync(HEDIYE_ONBELLEK, 'utf8')))) hediyeTablo.set(id, h); } catch { /* yok */ }
+for (const h of AYAR.hediyeler || []) for (const id of h.idler || []) if (!hediyeTablo.has(String(id))) hediyeTablo.set(String(id), { ad: h.isimler[0], elmas: 0 });
+function hediyeListesiniKaydet(liste) {
+  let n = 0;
+  for (const g of liste || []) { if (g?.id && g?.name) { hediyeTablo.set(String(g.id), { ad: g.name, elmas: g.diamond_count ?? g.diamondCount ?? 0 }); n++; } }
+  if (n) { fs.writeFile(HEDIYE_ONBELLEK, JSON.stringify(Object.fromEntries(hediyeTablo)), () => {}); log(`Hediye listesi alındı (${n} hediye).`); }
+}
+const bilinmeyenHediyeler = new Set();
+
 // ---------- TikTok ----------
 function kisi(u) {
   if (!u) return { id: 'anonim', ad: 'Biri', foto: null };
-  const foto = u.profilePicture?.url?.[0] || u.profilePictureMedium?.url?.[0] || u.profilePictureLarge?.url?.[0] || null;
+  // TikTok ilk adresi çoğu zaman HEIC verir (tarayıcı gösteremez); JPEG/WEBP olanı seç
+  const adresler = [u.profilePictureMedium, u.profilePicture, u.profilePictureLarge].flatMap(i => i?.url || i?.urlList || []).filter(Boolean);
+  const foto = adresler.find(x => /\.(jpe?g|webp|png)(\?|$)/i.test(x)) || adresler.find(x => !/\.heic(\?|$)/i.test(x)) || adresler[0] || null;
   return { id: u.uniqueId || u.userId || 'anonim', ad: u.nickname || u.uniqueId || 'Biri', foto: foto ? '/avatar?u=' + encodeURIComponent(foto) : null };
 }
 
@@ -200,6 +221,10 @@ async function tiktokBaslat() {
     try {
       const st = await baglanti.connect();
       durum(true, `TikTok yayınına bağlandı (@${ad}, oda ${st.roomId})`);
+      try { // ücretsiz Euler hediye listesi (olmazsa tablo + önbellek kullanılır)
+        const r = await lib.fetchRoomGiftsFromEulerRoute({ apiClient: baglanti.apiClient, webClient: baglanti.webClient, roomId: st.roomId });
+        hediyeListesiniKaydet(Array.isArray(r) ? r : r?.gifts || r?.data?.gifts || r?.gift_list);
+      } catch (e) { log(`(Hediye listesi alınamadı: ${e?.message || e}. Bilinen hediye tablosu kullanılıyor.)`); }
     } catch (e) {
       const tur = e?.constructor?.name || 'Hata';
       const detay = [e?.message, ...(e?.errors || []).map(x => x?.message)].filter(Boolean).join(' | ');
@@ -223,18 +248,39 @@ async function tiktokBaslat() {
 
   baglanti.on(WebcastEvent.GIFT, d => {
     const g = d.giftDetails || d.extendedGiftInfo || {};
-    if (g.giftType === 1 && !d.repeatEnd) return; // seri devam ediyor, bitince işlenecek
+    const tablo = hediyeTablo.get(String(d.giftId));
+    const giftType = g.giftType ?? (tablo && tablo.elmas <= 1 ? 1 : undefined);
+    if (giftType === 1 && !d.repeatEnd && d.repeatEnd !== undefined) return; // seri devam ediyor, bitince işlenecek
+    const hAd = g.giftName || g.name || tablo?.ad || ('Hediye #' + d.giftId);
+    if (!g.giftName && !g.name && !tablo && !bilinmeyenHediyeler.has(d.giftId)) {
+      bilinmeyenHediyeler.add(d.giftId);
+      log(`   ⚠ Bilinmeyen hediye numarası ${d.giftId}. Hangi hediye olduğunu biliyorsan ayarlar.json içinde ilgili hediyeye "idler": [${d.giftId}] ekle.`);
+    }
     const olay = {
       tur: 'hediye', kullanici: kisi(d.user),
-      hediye: { ad: g.giftName || g.name || ('Hediye #' + d.giftId), id: d.giftId, elmas: g.diamondCount || g.diamond_count || 0, adet: Math.max(1, d.repeatCount || 1) },
+      hediye: { ad: hAd, id: d.giftId, elmas: g.diamondCount || g.diamond_count || tablo?.elmas || 0, adet: Math.max(1, d.repeatCount || d.comboCount || 1) },
     };
     log(`🎁 ${olay.kullanici.ad} → ${olay.hediye.ad} x${olay.hediye.adet} (${olay.hediye.elmas} elmas)`);
     yayinla(olay);
     skorEkle(olay.kullanici, Math.max(1, olay.hediye.elmas) * olay.hediye.adet, false);
   });
-  baglanti.on(WebcastEvent.CHAT, d => {
-    const k = kisi(d.user); log(`💬 ${k.ad}: ${d.comment || ''}`);
+  const sohbetIsle = (d, kaynak = '') => {
+    const k = kisi(d.user); log(`💬 ${k.ad}: ${d.comment || ''}${kaynak}`);
     yayinla({ tur: 'sohbet', kullanici: k, mesaj: d.comment || '' });
+  };
+  baglanti.on(WebcastEvent.CHAT, d => sohbetIsle(d));
+  // Teşhis + yedek: TikTok'tan gelen mesaj türlerini bir kere yaz; adı farklı gelen sohbet mesajlarını da yakala
+  const gorulenTurler = new Set();
+  baglanti.on('websocketData', c => {
+    for (const m of c?.protoMessageFetchResult?.messages || []) {
+      if (!gorulenTurler.has(m.method) && gorulenTurler.size < 80) {
+        gorulenTurler.add(m.method);
+        log(`   📨 TikTok mesaj türü: ${m.method}${m.decodedData ? '' : m.decodeError ? ' (çözülemedi: ' + String(m.decodeError.message || m.decodeError).slice(0, 80) + ')' : ' (tanınmıyor)'}`);
+      }
+      if (m.method !== 'WebcastChatMessage' && !m.decodedData && /chat|comment/i.test(m.method || '')) {
+        try { const d = lib.deserializeMessage('WebcastChatMessage', Buffer.from(m.payload)); if (d?.comment) sohbetIsle(d, ` (yedek: ${m.method})`); } catch { /* yoksay */ }
+      }
+    }
   });
   baglanti.on(WebcastEvent.LIKE, d => yayinla({ tur: 'begeni', kullanici: kisi(d.user), adet: d.likeCount || 1, toplam: d.totalLikeCount || 0 }));
   baglanti.on(WebcastEvent.FOLLOW, d => { const k = kisi(d.user); log(`➕ ${k.ad} takip etti`); yayinla({ tur: 'takip', kullanici: k }); });
