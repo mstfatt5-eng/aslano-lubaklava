@@ -177,9 +177,11 @@ const bilinmeyenHediyeler = new Set();
 function kisi(u) {
   if (!u) return { id: 'anonim', ad: 'Biri', foto: null };
   // TikTok ilk adresi çoğu zaman HEIC verir (tarayıcı gösteremez); JPEG/WEBP olanı seç
-  const adresler = [u.profilePictureMedium, u.profilePicture, u.profilePictureLarge].flatMap(i => i?.url || i?.urlList || []).filter(Boolean);
+  const adresler = [u.avatarMedium, u.avatarThumb, u.avatarLarge, u.profilePictureMedium, u.profilePicture, u.profilePictureLarge]
+    .flatMap(i => i?.urlList || i?.url || []).filter(Boolean);
   const foto = adresler.find(x => /\.(jpe?g|webp|png)(\?|$)/i.test(x)) || adresler.find(x => !/\.heic(\?|$)/i.test(x)) || adresler[0] || null;
-  return { id: u.uniqueId || u.userId || 'anonim', ad: u.nickname || u.uniqueId || 'Biri', foto: foto ? '/avatar?u=' + encodeURIComponent(foto) : null };
+  const kimlik = u.uniqueId || u.displayId || u.userId || u.id || 'anonim';
+  return { id: String(kimlik), ad: u.nickname || u.uniqueId || u.displayId || 'Biri', foto: foto ? '/avatar?u=' + encodeURIComponent(foto) : null };
 }
 
 function hataAciklama(tur, detay, ad) {
@@ -247,7 +249,9 @@ async function tiktokBaslat() {
   });
 
   baglanti.on(WebcastEvent.GIFT, d => {
-    const g = d.giftDetails || d.extendedGiftInfo || {};
+    // Kütüphane v3 alan adları: d.gift.{name, diamondCount, type}; eskiler: giftDetails.{giftName, diamondCount, giftType}
+    const gv = d.gift || d.giftDetails || d.extendedGiftInfo || {};
+    const g = { giftName: gv.name || gv.giftName, diamondCount: gv.diamondCount ?? gv.diamond_count, giftType: gv.type ?? gv.giftType };
     const tablo = hediyeTablo.get(String(d.giftId));
     const giftType = g.giftType ?? (tablo && tablo.elmas <= 1 ? 1 : undefined);
     if (giftType === 1 && !d.repeatEnd && d.repeatEnd !== undefined) return; // seri devam ediyor, bitince işlenecek
@@ -265,8 +269,9 @@ async function tiktokBaslat() {
     skorEkle(olay.kullanici, Math.max(1, olay.hediye.elmas) * olay.hediye.adet, false);
   });
   const sohbetIsle = (d, kaynak = '') => {
-    const k = kisi(d.user); log(`💬 ${k.ad}: ${d.comment || ''}${kaynak}`);
-    yayinla({ tur: 'sohbet', kullanici: k, mesaj: d.comment || '' });
+    const metin = d.content ?? d.comment ?? '';
+    const k = kisi(d.user); log(`💬 ${k.ad}: ${metin}${kaynak}`);
+    yayinla({ tur: 'sohbet', kullanici: k, mesaj: metin });
   };
   baglanti.on(WebcastEvent.CHAT, d => sohbetIsle(d));
   // Teşhis + yedek: TikTok'tan gelen mesaj türlerini bir kere yaz; adı farklı gelen sohbet mesajlarını da yakala
@@ -278,11 +283,11 @@ async function tiktokBaslat() {
         log(`   📨 TikTok mesaj türü: ${m.method}${m.decodedData ? '' : m.decodeError ? ' (çözülemedi: ' + String(m.decodeError.message || m.decodeError).slice(0, 80) + ')' : ' (tanınmıyor)'}`);
       }
       if (m.method !== 'WebcastChatMessage' && !m.decodedData && /chat|comment/i.test(m.method || '')) {
-        try { const d = lib.deserializeMessage('WebcastChatMessage', Buffer.from(m.payload)); if (d?.comment) sohbetIsle(d, ` (yedek: ${m.method})`); } catch { /* yoksay */ }
+        try { const d = lib.deserializeMessage('WebcastChatMessage', Buffer.from(m.payload)); if (d?.content || d?.comment) sohbetIsle(d, ` (yedek: ${m.method})`); } catch { /* yoksay */ }
       }
     }
   });
-  baglanti.on(WebcastEvent.LIKE, d => yayinla({ tur: 'begeni', kullanici: kisi(d.user), adet: d.likeCount || 1, toplam: d.totalLikeCount || 0 }));
+  baglanti.on(WebcastEvent.LIKE, d => yayinla({ tur: 'begeni', kullanici: kisi(d.user), adet: d.count || d.likeCount || 1, toplam: Number(d.total || d.totalLikeCount || 0) }));
   baglanti.on(WebcastEvent.FOLLOW, d => { const k = kisi(d.user); log(`➕ ${k.ad} takip etti`); yayinla({ tur: 'takip', kullanici: k }); });
   baglanti.on(WebcastEvent.SHARE, d => yayinla({ tur: 'paylasim', kullanici: kisi(d.user) }));
   baglanti.on(WebcastEvent.MEMBER, d => yayinla({ tur: 'giris', kullanici: kisi(d.user) }));
