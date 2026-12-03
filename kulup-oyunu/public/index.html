@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gece Kulübü Temizliği</title>
+<link rel="stylesheet" href="stil.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/vendor/three/build/three.module.js",
+  "three/addons/": "/vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="sahne">
+  <canvas id="tuval"></canvas>
+
+  <div id="ust">
+    <div id="baslik">GECE KULÜBÜ TEMİZLİĞİ</div>
+    <div id="temizlik">
+      <div id="temizlik-dolgu"></div>
+      <div id="temizlik-yazi">%100 TEMİZ</div>
+    </div>
+    <div id="lejant"></div>
+  </div>
+
+  <div id="akis"></div>
+  <div id="hediye-afis"></div>
+  <div id="altyazi"></div>
+  <div id="durum-rozet"></div>
+  <div id="komut-yardim">SOHBETE YAZ → <b>1</b> BAR · <b>2</b> DJ · <b>3</b> PİST · <b>4</b> VİP · <b>5</b> KAPI</div>
+  <div id="turbo">⚡ TURBO</div>
+
+  <div id="baslat">
+    <div>SESİ BAŞLATMAK İÇİN TIKLA</div>
+    <small>(OBS'de bu ekran görünmez)</small>
+  </div>
+</div>
+<script type="module" src="js/ana.js"></script>
+</body>
+</html>

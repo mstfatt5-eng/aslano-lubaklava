@@ -1,0 +1,167 @@
+# Ses Kayıt Listesi — Gece Kulübü Temizliği
+
+Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** olsun
+(ör. `icki_01.mp3`, `icki_01.wav` veya `icki_01.m4a`). Dosyaları bu klasöre
+(`ses-kayitlari`) at; oyun otomatik bulur, yeniden başlatmana bile gerek yok
+(oyun sayfasını yenilemen yeterli).
+
+- Kaydı olmayan cümleler için oyun sadece altyazıyı gösterir, yani eksik kayıt oyunu bozmaz.
+- Cümleleri kendi ağzına göre değiştirebilirsin: bu dosyadaki metni de düzeltirsen altyazı da değişir.
+- Aynı gruba istediğin kadar yeni cümle ekleyebilirsin (`icki_04`, `icki_05`...). Oyun gruptan rastgele seçer.
+
+## Kayıt ipuçları
+
+- Sessiz bir oda, telefon ağzından yaklaşık bir karış uzakta.
+- Enerjik, gülümseyerek konuş — sanki karşında biri varmış gibi.
+- Her cümlenin önünde ve sonunda yarım saniye sessizlik bırak.
+- **En güvenli format mp3 veya wav.** Telefonun m4a kaydediyorsa da olur.
+- Önce **⭐ işaretli** olanları kaydet; oyun onlarla tam çalışır.
+
+---
+
+## 1. Yayın açılışı
+
+| Kod | Metin |
+|---|---|
+| ⭐ acilis_01 | Günaydın arkadaşlar, yayın başladı! Kulüp tertemiz, bakalım akşama kadar ne hale gelecek! |
+| acilis_02 | Herkese merhaba! Dün geceki partiden sonra kulübü yeni temizledim, sakın kirletmeyin! |
+| acilis_03 | Hoş geldiniz arkadaşlar! Kurallar basit: siz hediye atın, kulüp dağılsın, ben temizleyeyim! |
+
+## 2. Hoş geldiniz (hediye gelmezken, arada bir)
+
+| Kod | Metin |
+|---|---|
+| ⭐ hosgeldin_01 | Hoş geldiniz arkadaşlar, yayına yeni gelenler hoş geldi! |
+| ⭐ hosgeldin_02 | Yeni gelen arkadaşlar hoş geldiniz! Ekranın altında hangi hediye ne yapıyor yazıyor! |
+| hosgeldin_03 | Aramıza katılan herkese hoş geldiniz, kulübe buyurun! |
+| hosgeldin_04 | Hoş geldiniz! Sohbete bir ile beş arası sayı yazarsanız beni oraya gönderirsiniz! |
+| hosgeldin_05 | Kapıdan girenlere selam olsun, iyi ki geldiniz! |
+| hosgeldin_06 | Hoş geldiniz arkadaşlar, rahatınıza bakın, kulüp sizin! |
+| hosgeldin_07 | Selam selam! Kalabalık artıyor, hoş geldiniz arkadaşlar! |
+
+## 3. Beğen / paylaş / takip çağrısı
+
+| Kod | Metin |
+|---|---|
+| ⭐ cagri_01 | Arkadaşlar yayını beğenip paylaşmayı unutmayın! |
+| ⭐ cagri_02 | Ekrana bol bol dokunun, beğeni gelince daha hızlı temizliyorum! |
+| cagri_03 | Takip etmeyen kalmasın arkadaşlar, her gün buradayız! |
+| cagri_04 | Yayını bir arkadaşınıza gönderin, beraber kulübü dağıtın! |
+| cagri_05 | Beğeni hedefimize az kaldı, hadi ekrana dokunalım! |
+| cagri_06 | Paylaşan herkese şimdiden teşekkürler, siz bir harikasınız! |
+| cagri_07 | Ne kadar çok paylaşım, o kadar kalabalık parti! |
+
+## 4. Boştayken yorumlar (uzun süre hediye gelmezse)
+
+| Kod | Metin |
+|---|---|
+| ⭐ bosta_01 | Kulüp çok temiz, kimse kirletmeyecek mi? |
+| ⭐ bosta_02 | Bu kadar sessizlik iyiye işaret değil... biri bir şey planlıyor! |
+| bosta_03 | Ben burada paspasla bekliyorum, hadi bakalım! |
+| bosta_04 | Ortalık sakin, ama bir çay gelse içki seli kapıda! |
+| bosta_05 | Bir donut gelse fena olmaz ha, karnım da acıktı! |
+| bosta_06 | DJ gelmeden şu pisti bir parlatayım bari! |
+| bosta_07 | Bu kulüp bugün temiz kalmaz, eminim! |
+
+## 5. Hediye tepkileri
+
+### 🌹 Gül → yaprak yağmuru
+| Kod | Metin |
+|---|---|
+| ⭐ yaprak_01 | Gül geldi, pist yaprak doldu! Teşekkürler! |
+| yaprak_02 | Ooo romantik bir hediye! Her yer gül yaprağı! |
+| yaprak_03 | Güller için teşekkürler, ama süpürmesi bana kaldı! |
+
+### 🫰 Parmak Kalp → pasta fırlatma
+| Kod | Metin |
+|---|---|
+| ⭐ pasta_01 | Parmak kalp geldi, pasta havada! Dikkat! |
+| pasta_02 | Kalp attınız, pasta yedim! Teşekkürler! |
+| pasta_03 | Sevginizi kremayla gösterdiniz, eyvallah! |
+
+### 🍩 Donut → dev donut
+| Kod | Metin |
+|---|---|
+| ⭐ donut_01 | Dev donut geliyor, dikkat! |
+| donut_02 | Bu donut kapıdan nasıl girdi ya! Teşekkürler! |
+| donut_03 | Donut için sağ olun, keşke yenebilseydi! |
+
+### 🍵 Çay → içki seli
+| Kod | Metin |
+|---|---|
+| ⭐ icki_01 | Çay geldi, içki seli geliyor! Kaçııın! |
+| icki_02 | Bir çay dedik, bütün bar döküldü! Teşekkürler! |
+| icki_03 | Çay için sağ ol, ama bu yapışkan zemini kim silecek? |
+
+### 🧴 Parfüm → robot süpürge (yardım)
+| Kod | Metin |
+|---|---|
+| ⭐ robot_01 | Parfüm geldi, robot süpürge iş başında! |
+| robot_02 | Sonunda yardım geldi! Robot pisti temizliyor! |
+| robot_03 | Teşekkürler, robot benden hızlı temizliyor valla! |
+
+### 🧸 Mishka Ayı → temizlik ekibi (yardım)
+| Kod | Metin |
+|---|---|
+| ⭐ ekip_01 | Ayı geldi, temizlik ekibi yolda! |
+| ekip_02 | Ekip geldi arkadaşlar, kulübü beraber temizliyoruz! Çok teşekkürler! |
+| ekip_03 | Büyük destek! Ekip her yeri pırıl pırıl yapacak! |
+
+### 🎉 Listede olmayan küçük hediyeler → konfeti
+| Kod | Metin |
+|---|---|
+| ⭐ konfeti_01 | Konfeti patladı! Teşekkürler! |
+| konfeti_02 | Her yer rengarenk oldu, sağ olun! |
+
+## 6. Büyük hediye (çöp kamyonu + dev ekranda profil fotoğrafı)
+
+| Kod | Metin |
+|---|---|
+| ⭐ buyuk_01 | Vay be! Dev ekrana bakın arkadaşlar, günün kahramanı orada! |
+| ⭐ buyuk_02 | İnanamıyorum! Çöp kamyonu geliyor! Çok çok teşekkürler! |
+| buyuk_03 | Bu ne cömertlik! Ekrandaki arkadaşımıza bir alkış! |
+| buyuk_04 | Kamyon kulübe daldı! Sorumlusu dev ekranda! |
+| buyuk_05 | Efsane bir hediye! Ekrandaki yüzü unutmayın arkadaşlar! |
+
+## 7. Takip ve paylaşım teşekkürü (isim ekranda yazar)
+
+| Kod | Metin |
+|---|---|
+| ⭐ takip_01 | Takip için teşekkürler, aileye hoş geldin! |
+| takip_02 | Yeni takipçimiz var, çok teşekkürler! |
+| ⭐ paylas_01 | Paylaşım için teşekkürler, eline sağlık! |
+| paylas_02 | Yayını paylaştın, sen çok yaşa! |
+
+## 8. İzleyici komutları (sohbete 1–5 yazınca)
+
+| Kod | Metin |
+|---|---|
+| ⭐ komut_bar | Tamam, bara gidiyorum! |
+| ⭐ komut_dj | DJ kabinine gidiyorum! |
+| ⭐ komut_pist | Dans pistine geçiyorum! |
+| ⭐ komut_vip | VIP bölümüne bakıyorum! |
+| ⭐ komut_kapi | Kapının önünü temizliyorum! |
+| ⭐ hiz_01 | Beğeniler geldi, turbo moddayım! |
+
+## 9. Art arda hediye
+
+| Kod | Metin |
+|---|---|
+| ⭐ kombo_01 | Hediyeler yağıyor, yetişemiyorum! |
+| kombo_02 | Durun durun, bu kulüp bu kadarını kaldırmaz! |
+| kombo_03 | Bu ne hız! Hepinize teşekkürler! |
+
+## 10. Kulübün durumu
+
+| Kod | Metin |
+|---|---|
+| ⭐ kirli_01 | Kulüp berbat halde, yardım edecek kimse yok mu? |
+| kirli_02 | Bu pisliği sabaha kadar temizleyemem! |
+| ⭐ temiz_01 | Kulüp tertemiz oldu! Parti başlıyor! |
+| temiz_02 | Pırıl pırıl! Herkes piste, parti zamanı! |
+| ⭐ partibitti_01 | Parti bitti arkadaşlar... ve kulüp yine darmadağın! |
+| partibitti_02 | Misafirler gitti, geriye bu pislik kaldı! Hadi işe! |
+
+---
+
+**Toplam:** 61 kayıt (bunların 31'i ⭐ öncelikli).

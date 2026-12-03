@@ -1,0 +1,52 @@
+{
+  "tiktokKullaniciAdi": "BURAYA_TIKTOK_KULLANICI_ADINI_YAZ",
+  "eulerApiKey": "",
+  "port": 3000,
+
+  "oyunAdi": "GECE KULÜBÜ TEMİZLİĞİ",
+
+  "hediyeler": [
+    { "isimler": ["rose", "gül"],                         "etki": "yaprak",   "ikon": "🌹", "yazi": "Gül",          "aciklama": "Yaprak yağmuru" },
+    { "isimler": ["finger heart", "parmak kalp"],         "etki": "pasta",    "ikon": "🫰", "yazi": "Parmak Kalp",  "aciklama": "Pasta fırlatma" },
+    { "isimler": ["doughnut", "donut"],                   "etki": "donut",    "ikon": "🍩", "yazi": "Donut",        "aciklama": "Dev donut" },
+    { "isimler": ["tea", "çay", "cay", "turkish tea"],    "etki": "icki",     "ikon": "🍵", "yazi": "Çay",          "aciklama": "İçki seli" },
+    { "isimler": ["perfume", "parfüm"],                   "etki": "robot",    "ikon": "🧴", "yazi": "Parfüm",       "aciklama": "Robot süpürge (yardım)" },
+    { "isimler": ["mishka bear", "mishka ayı", "bear"],   "etki": "ekip",     "ikon": "🧸", "yazi": "Mishka Ayı",   "aciklama": "Temizlik ekibi (yardım)" }
+  ],
+
+  "listedeOlmayanHediye": [
+    { "minElmas": 0,   "etki": "konfeti" },
+    { "minElmas": 10,  "etki": "pasta" },
+    { "minElmas": 50,  "etki": "icki" },
+    { "minElmas": 100, "etki": "kamyon" }
+  ],
+  "buyukHediyeMinElmas": 100,
+  "buyukHediyeAciklama": { "ikon": "🦁", "yazi": "Büyük hediyeler", "aciklama": "Çöp kamyonu + dev ekran" },
+
+  "seriHediyeMaxTekrar": 10,
+
+  "izleyiciKomutlari": {
+    "1": "bar", "bar": "bar",
+    "2": "dj", "dj": "dj",
+    "3": "pist", "pist": "pist", "dans": "pist",
+    "4": "vip", "vip": "vip",
+    "5": "kapi", "kapı": "kapi", "kapi": "kapi"
+  },
+  "komutSuresiSn": 10,
+  "komutBeklemeSn": 4,
+  "hizIcinBegeni": 100,
+
+  "konusma": {
+    "bostaKonusmaMinSn": 45,
+    "bostaKonusmaMaxSn": 90,
+    "hosgeldinMinAralikSn": 40,
+    "muzikSesi": 0.35,
+    "konusmaSesi": 1.0
+  },
+
+  "otomatikKirlenme": {
+    "minSn": 35,
+    "maxSn": 75
+  },
+  "partiSuresiSn": 25
+}

@@ -1,0 +1,75 @@
+// Ekran üstü arayüz (HTML katmanı)
+const $ = s => document.querySelector(s);
+
+function avatarHtml(k) {
+  if (k?.foto) return `<img src="${k.foto}" alt="" onerror="this.outerHTML='<div class=ph>👤</div>'">`;
+  const harf = (k?.ad || '?').trim().charAt(0).toUpperCase() || '?';
+  return `<div class="ph" style="background:hsl(${hash(k?.ad || '') % 360} 70% 45%)">${kacis(harf)}</div>`;
+}
+export function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+export function kacis(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+export class Arayuz {
+  constructor(ayar) {
+    this.ayar = ayar;
+    $('#baslik').textContent = ayar.oyunAdi || 'GECE KULÜBÜ TEMİZLİĞİ';
+    document.title = ayar.oyunAdi || document.title;
+    const yardimci = new Set(['robot', 'ekip']);
+    const lj = $('#lejant');
+    for (const h of ayar.hediyeler || []) {
+      lj.insertAdjacentHTML('beforeend', `<div class="lj ${yardimci.has(h.etki) ? 'yardim' : ''}"><span class="i">${h.ikon}</span><span class="a">${kacis(h.yazi)}</span><span class="e">${kacis(h.aciklama)}</span></div>`);
+    }
+    const b = ayar.buyukHediyeAciklama;
+    if (b) lj.insertAdjacentHTML('beforeend', `<div class="lj buyuk"><span class="i">${b.ikon}</span><span class="a">${kacis(b.yazi)}</span><span class="e">${kacis(b.aciklama)}</span></div>`);
+    this.altyaziMetin = null;
+    this.altyaziZaman = [];
+  }
+
+  temizlik(yuzde) {
+    const y = Math.round(yuzde);
+    $('#temizlik-dolgu').style.width = Math.max(3, y) + '%';
+    $('#temizlik-dolgu').style.background = y > 70 ? 'linear-gradient(90deg,#00e5ff,#00ff9d)'
+      : y > 35 ? 'linear-gradient(90deg,#ffb700,#ffe94a)' : 'linear-gradient(90deg,#ff2b4a,#ff7a2b)';
+    $('#temizlik-yazi').textContent = `%${y} TEMİZ`;
+  }
+
+  akis(kullanici, metin) {
+    const el = document.createElement('div');
+    el.className = 'ak';
+    el.innerHTML = `${avatarHtml(kullanici)}<span>${kacis(metin)}</span>`;
+    const kutu = $('#akis');
+    kutu.prepend(el);
+    while (kutu.children.length > 3) kutu.lastChild.remove();
+    setTimeout(() => { el.classList.add('cik'); setTimeout(() => el.remove(), 600); }, 9000);
+  }
+
+  hediyeAfis(kullanici, ust, alt) {
+    const el = $('#hediye-afis');
+    el.innerHTML = `${avatarHtml(kullanici)}<div>${kacis(ust)}<small>${kacis(alt)}</small></div>`;
+    el.classList.remove('goster'); void el.offsetWidth; el.classList.add('goster');
+  }
+
+  // Konuşma altyazısı: kelimeler sırayla belirir, bazıları mavi vurgulu
+  altyazi(metin, sure) {
+    const el = $('#altyazi');
+    this.altyaziZaman.forEach(clearTimeout); this.altyaziZaman = [];
+    if (!metin) { el.classList.add('cik'); this.altyaziMetin = null; return; }
+    if (metin === this.altyaziMetin) return; // aynı cümle, yeniden başlatma
+    this.altyaziMetin = metin;
+    el.classList.remove('cik');
+    const kelimeler = metin.split(/\s+/).filter(Boolean);
+    const uzun = kelimeler.map((k, i) => [k.replace(/[^\p{L}]/gu, '').length, i]).sort((a, b) => b[0] - a[0]);
+    const mavi = new Set(uzun.slice(0, Math.max(1, Math.round(kelimeler.length / 4))).map(x => x[1]));
+    el.innerHTML = kelimeler.map((k, i) => `<span class="k ${mavi.has(i) ? 'm' : ''}">${kacis(k)}</span>`).join(' ');
+    const adim = Math.min(0.32, (sure * 0.8) / Math.max(1, kelimeler.length));
+    [...el.children].forEach((s, i) => this.altyaziZaman.push(setTimeout(() => s.classList.add('v'), i * adim * 1000)));
+  }
+
+  durum(baglandi, mesaj, test) {
+    const el = $('#durum-rozet');
+    el.textContent = (baglandi ? '🟢 ' : '🟠 ') + mesaj;
+    el.classList.toggle('ok', !!baglandi && !test);
+  }
+
+  turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }
+}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Test Paneli — Gece Kulübü Temizliği</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #12091f; color: #fff; padding: 20px; max-width: 760px; margin: auto; }
+  h1 { color: #ff2bd6; margin-bottom: 4px; } p { color: #bbb; margin-top: 0; }
+  h2 { font-size: 16px; color: #00e5ff; margin: 22px 0 8px; }
+  button { background: #2a1840; color: #fff; border: 2px solid #5a3a80; border-radius: 10px; padding: 10px 14px; margin: 4px; font-size: 15px; cursor: pointer; font-weight: 700; }
+  button:hover { border-color: #ff2bd6; } button.on { background: #ff2bd6; }
+  input { background: #000; color: #fff; border: 2px solid #5a3a80; border-radius: 8px; padding: 8px; font-size: 15px; width: 140px; }
+  #log { font-family: monospace; font-size: 13px; color: #8f8; margin-top: 16px; white-space: pre-line; max-height: 200px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Test Paneli</h1>
+<p>Buradan gönderdiğin sahte olaylar açık olan bütün oyun ekranlarına (OBS dahil) gider. Yayın açmadan denemek içindir.</p>
+
+<h2>Gönderen</h2>
+<input id="ad" value="Ayşe"> <label><input type="checkbox" id="rastgele" checked style="width:auto"> rastgele isim</label>
+
+<h2>Hediyeler</h2>
+<div id="hediyeler"></div>
+<button data-h="Lion|29999">🦁 Aslan (büyük)</button>
+<button data-h="Galaxy|1000">🌌 Galaksi (büyük)</button>
+<button data-h="Bilinmeyen Hediye|1">🎁 Listede olmayan (1 elmas)</button>
+<div style="margin-top:6px">Adet: <input id="adet" type="number" value="1" min="1" max="10" style="width:70px"></div>
+
+<h2>Etkileşim</h2>
+<button data-o="takip">➕ Takip</button>
+<button data-o="paylasim">🔁 Paylaşım</button>
+<button data-o="begeni">❤️ 120 Beğeni (turbo)</button>
+<button data-o="giris">👋 Yayına giriş</button>
+
+<h2>Sohbet komutları</h2>
+<button data-k="1">1 BAR</button><button data-k="2">2 DJ</button><button data-k="3">3 PİST</button><button data-k="4">4 VİP</button><button data-k="5">5 KAPI</button>
+
+<h2>Demo modu</h2>
+<button id="demo">▶ Demo modunu başlat (rastgele olaylar)</button>
+
+<div id="log"></div>
+
+<script>
+const ws = new WebSocket(`ws://${location.host}/ws`);
+const log = m => { const l = document.getElementById('log'); l.textContent = new Date().toLocaleTimeString() + '  ' + m + '\n' + l.textContent; };
+ws.onopen = () => log('Sunucuya bağlandı');
+const isimler = ['Ayşe', 'Mehmet', 'Zeynep', 'Can', 'Elif', 'Burak', 'Selin', 'Emre', 'Deniz', 'Kübra', 'Oğuz', 'Merve'];
+const kisi = () => { const ad = document.getElementById('rastgele').checked ? isimler[Math.floor(Math.random() * isimler.length)] : document.getElementById('ad').value || 'Test'; return { id: ad, ad, foto: null }; };
+const gonder = olay => { ws.send(JSON.stringify({ test: true, olay })); log(olay.tur + ' ' + (olay.hediye?.ad || olay.mesaj || '') + ' — ' + olay.kullanici.ad); };
+const hediye = (ad, elmas, adet) => gonder({ tur: 'hediye', kullanici: kisi(), hediye: { ad, elmas, adet: adet || +document.getElementById('adet').value || 1 } });
+
+fetch('/ayarlar').then(r => r.json()).then(a => {
+  const kutu = document.getElementById('hediyeler');
+  const elmas = { yaprak: 1, pasta: 5, donut: 30, icki: 10, robot: 20, ekip: 50 };
+  for (const h of a.hediyeler) {
+    const b = document.createElement('button'); b.textContent = `${h.ikon} ${h.yazi} — ${h.aciklama}`;
+    b.onclick = () => hediye(h.isimler[0], elmas[h.etki] || 1); kutu.appendChild(b);
+  }
+});
+document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const [ad, e] = b.dataset.h.split('|'); hediye(ad, +e); });
+document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => gonder({ tur: b.dataset.o, kullanici: kisi(), adet: 120 }));
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => gonder({ tur: 'sohbet', kullanici: kisi(), mesaj: b.dataset.k }));
+
+let demo = null;
+document.getElementById('demo').onclick = e => {
+  if (demo) { clearInterval(demo); demo = null; e.target.textContent = '▶ Demo modunu başlat (rastgele olaylar)'; e.target.classList.remove('on'); return; }
+  e.target.textContent = '■ Demo modunu durdur'; e.target.classList.add('on');
+  const secenekler = [
+    () => hediye('Rose', 1, 1 + Math.floor(Math.random() * 3)), () => hediye('Finger Heart', 5, 1), () => hediye('Doughnut', 30, 1),
+    () => hediye('Tea', 10, 1), () => hediye('Perfume', 20, 1), () => hediye('Mishka Bear', 50, 1),
+    () => gonder({ tur: 'giris', kullanici: kisi() }), () => gonder({ tur: 'giris', kullanici: kisi() }),
+    () => gonder({ tur: 'sohbet', kullanici: kisi(), mesaj: String(1 + Math.floor(Math.random() * 5)) }),
+    () => gonder({ tur: 'takip', kullanici: kisi() }), () => gonder({ tur: 'begeni', kullanici: kisi(), adet: 40 }),
+  ];
+  let sayac = 0;
+  demo = setInterval(() => { secenekler[Math.floor(Math.random() * secenekler.length)](); if (++sayac % 25 === 0) hediye('Lion', 29999, 1); }, 4000);
+};
+</script>
+</body>
+</html>
