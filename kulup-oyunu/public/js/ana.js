@@ -107,6 +107,12 @@ const canavar = new Canavar(sahne, kulup, kir, parca, {
   sarsinti: v => { S.sarsinti = Math.max(S.sarsinti, v); }, efekt: t => ses.efekt(t), bitti: (s, a) => canavarBitti(s, a),
 });
 
+// Temizlikçi de kir kalmayınca canavara su sıkar (birikince "-3 Temizlikçi" yazar)
+let temizlikciBirikim = 0;
+const TEMIZLIKCI_KISI = { id: '__temizlikci', ad: 'Temizlikçi' };
+const canavarHedef = { x: 0, z: 0, vur(m) { temizlikciBirikim += m; if (temizlikciBirikim >= 3) { temizlikciBirikim -= 3; canavar.vur(3, TEMIZLIKCI_KISI); } } };
+ana.saldiriHedefi = () => { if (!canavar.aktif || canavar.durum !== 'aktif' || canavar.zipla) return null; const k = canavar.m.kok.position; canavarHedef.x = k.x; canavarHedef.z = k.z; return canavarHedef; };
+
 // DJ
 const djModel = isci('mini_male_d', { boy: 1.9, aletli: false, baret: null, tank: false });
 let dj = null;
@@ -361,6 +367,7 @@ function canavaraAt(kullanici, hasar, boy = 1) { // aşağıdan canavara uçan p
   });
 }
 function canavarBitti(sonuc, avcilar) {
+  avcilar = avcilar.filter(a => a.kullanici?.id !== '__temizlikci');
   S.canavarZaman = performance.now() + CAN_AYAR.aralikDk * 60000;
   if (sonuc === 'yenildi') {
     const ilk = avcilar[0];
@@ -654,7 +661,19 @@ function dongu() {
   if (kulup.komutHalka.material.opacity > 0 && simdi > (kulup.komutHalka.userData.bitis || 0)) kulup.komutHalka.material.opacity = Math.max(0, kulup.komutHalka.material.opacity - dt * 2);
 
   // Pislik Canavarı zamanlayıcısı
-  if (CAN_AYAR.aktif && !canavar.aktif && S.mod === 'normal' && !kamyonVar && simdi > S.canavarZaman) canavarBaslat();
+  if (CAN_AYAR.aktif && !canavar.aktif && S.mod === 'normal' && !kamyonVar) {
+    const kalan = S.canavarZaman - simdi;
+    if (kalan < 12000 && !S.canavarUyari) { // gelmeden önce uyarı: pist köpürür, yer titrer
+      S.canavarUyari = true;
+      arayuz.hediyeAfis({ ad: '!' }, '⚠️ PİSLİK CANAVARI GELİYOR!', 'Hediyeleri hazırlayın, sohbete VUR yazın!');
+      ses.konus('canavar_uyari', 5, 8);
+    }
+    if (kalan < 12000) {
+      if (Math.random() < 0.35 + (1 - kalan / 12000) * 0.6) parca.yay(rnd(-3, 3), 0.15, -4.5 + rnd(-3, 3), 0, rnd(1.5, 4), 0, new THREE.Color(0x5cff3a), 0.9, 4);
+      if (Math.random() < 0.02) { S.sarsinti = Math.max(S.sarsinti, 0.25); ses.efekt('gurultu'); }
+    }
+    if (kalan <= 0) { S.canavarUyari = false; canavarBaslat(); }
+  }
   canavar.kare(dt, t, ana);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);
 

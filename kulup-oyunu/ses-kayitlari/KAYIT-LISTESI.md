@@ -175,3 +175,5 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 | canavar_yenildi_01 | Yendik! Canavar paramparça oldu, şimdi parti zamanı! |
 | canavar_yenildi_02 | Helal olsun size! Canavar avcıları sizsiniz! |
 | canavar_kacti_01 | Eyvah, canavar kaçtı! Bir dahakine daha çok vurun! |
+| canavar_uyari_01 | Bir şey geliyor... Yer titriyor! Pistin altından bir şey çıkacak! |
+| canavar_uyari_02 | Eyvah, pist köpürmeye başladı! Hazır olun arkadaşlar! |

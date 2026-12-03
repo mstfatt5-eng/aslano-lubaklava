@@ -196,7 +196,11 @@ export class Temizlikci extends Yuruyen {
       }
     } else {
       this.hedefKir = null;
-      if (bolge) {
+      const sh = this.saldiriHedefi?.();
+      if (sh && !bolge) { // kir yoksa canavara saldır
+        const d = Math.hypot(this.x - sh.x, this.z - sh.z);
+        if (d > 4.2 || d < 2.4) { const a = Math.atan2(this.x - sh.x, this.z - sh.z) + (Math.random() - 0.5) * 0.8; const p = this.kulup.enYakinBos(sh.x + Math.sin(a) * 3.2, sh.z + Math.cos(a) * 3.2); this.git(p.x, p.z); }
+      } else if (bolge) {
         if (!this.yolNoktalari.length && Math.hypot(this.x - bolge.x, this.z - bolge.z) > 1.5) this.git(bolge.x, bolge.z);
       } else if (!this.yolNoktalari.length) {
         this.gezinti -= 0.8;
@@ -219,6 +223,13 @@ export class Temizlikci extends Yuruyen {
         if (!this.yuruyor) this.bakis(k.x, k.z, dt, 5);
         for (const y of yakin) this.kir.temizle(y, this.temizlemeGucu * this.carpan * dt);
         if (efekt && this.m.uc) efekt(this.m.uc, k);
+      }
+    } else if (!this.yuruyor) {
+      const sh = this.saldiriHedefi?.();
+      if (sh && Math.hypot(sh.x - this.x, sh.z - this.z) < 4.6) {
+        this.temizliyor = true; this.bakis(sh.x, sh.z, dt, 5);
+        sh.vur(dt * 1.0 * this.carpan);
+        if (efekt && this.m.uc) efekt(this.m.uc, sh);
       }
     }
     this.animasyon(dt, t);
