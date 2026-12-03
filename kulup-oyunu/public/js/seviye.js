@@ -134,7 +134,8 @@ export class KulupSeviye {
         if (Math.abs(d.v.y - 0.03) < 0.05) d.q.copy(Q_ZEMIN);
         else if (Math.abs(Math.abs(d.v.x) - 10.2) < 0.05) d.q.copy(d.v.x > 0 ? Q_SAG : Q_SOL);
         else d.q.identity();
-        d.sc.setScalar(d.v.y > 6.2 || d.v.y < 0 ? 0.0001 : 1 + tt * 0.04); // duvarın üstüne taşanlar gizli
+        const arkaDuvar = d.v.z < -13.5; // LED ekranın olduğu arka duvara benek düşmesin (yazıyı bozar)
+        d.sc.setScalar(d.v.y > 6.2 || d.v.y < 0 || arkaDuvar ? 0.0001 : 1 + tt * 0.04); // duvarın üstüne taşanlar gizli
         d.m4.compose(d.v, d.q, d.sc); d.benekler.setMatrixAt(k, d.m4);
       }
       d.benekler.instanceMatrix.needsUpdate = true;

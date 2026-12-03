@@ -76,7 +76,9 @@ export class Kulup {
     if (yansima) {
       // Parlak zemin: neon ışıkları ve karakterler yerde yansır
       const ayna = new Reflector(new THREE.PlaneGeometry(20, 28), { textureWidth: 512, textureHeight: 720, color: 0x6e6e7e, clipBias: 0.003 });
-      ayna.rotation.x = -Math.PI / 2; ayna.position.y = -0.004; S.add(ayna);
+      ayna.rotation.x = -Math.PI / 2; ayna.position.y = -0.004; S.add(ayna); this.ayna = ayna;
+      // Yansıma kamerası ana kameranın kopyasıdır (katman 1'i de görür): isim etiketleri yerde ters yazı olmasın
+      const kopya = ayna.getReflectionCamera; ayna.getReflectionCamera = cam => { const r = kopya.call(ayna, cam); r.layers.set(0); return r; };
     }
 
     // Dışarısı (kaldırım) — kamyon buradan girer
