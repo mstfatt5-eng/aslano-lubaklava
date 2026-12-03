@@ -106,6 +106,27 @@ const sunucu = http.createServer((req, res) => {
   return d ? dosyaGonder(res, d) : (res.writeHead(403), res.end());
 });
 
+// ---------- Günün liderlik tablosu (diske kaydedilir, her gün sıfırlanır) ----------
+const SKOR_DOSYA = path.join(KOK, 'gunluk-skor.json');
+const bugun = () => new Date().toLocaleDateString('tr-TR');
+let skor = { gun: bugun(), kisiler: {} };
+try { const s = JSON.parse(fs.readFileSync(SKOR_DOSYA, 'utf8')); if (s.gun === bugun()) skor = s; } catch { /* ilk çalıştırma */ }
+const testSkor = {};
+let kayitZamanlayici = null;
+function skorEkle(k, elmas, test) {
+  if (skor.gun !== bugun()) skor = { gun: bugun(), kisiler: {} };
+  const hedef = test ? testSkor : skor.kisiler;
+  const id = k?.id || k?.ad || 'anonim';
+  const e = hedef[id] ||= { ad: k?.ad || 'Biri', foto: null, elmas: 0 };
+  e.ad = k?.ad || e.ad; e.foto = k?.foto || e.foto; e.elmas += elmas;
+  if (!test) { clearTimeout(kayitZamanlayici); kayitZamanlayici = setTimeout(() => fs.writeFile(SKOR_DOSYA, JSON.stringify(skor), () => {}), 2000); }
+  yayinla(skorOlayi());
+}
+function skorOlayi() {
+  const hepsi = [...Object.values(skor.kisiler), ...Object.values(testSkor)];
+  return { tur: 'skor', liste: hepsi.sort((a, b) => b.elmas - a.elmas).slice(0, 5) };
+}
+
 // ---------- Oyun ekranlarına yayın ----------
 const wss = new WebSocketServer({ server: sunucu, path: '/ws' });
 let sonDurum = { tur: 'durum', baglandi: false, mesaj: 'TikTok bağlantısı bekleniyor' };
@@ -115,11 +136,15 @@ function yayinla(olay) {
 }
 wss.on('connection', ws => {
   ws.send(JSON.stringify(sonDurum));
+  ws.send(JSON.stringify(skorOlayi()));
   // Test paneli sahte olay gönderebilir
   ws.on('message', m => {
     try {
       const o = JSON.parse(m.toString());
-      if (o && o.test && o.olay) yayinla({ ...o.olay, test: true });
+      if (o && o.test && o.olay) {
+        yayinla({ ...o.olay, test: true });
+        if (o.olay.tur === 'hediye') skorEkle(o.olay.kullanici, (o.olay.hediye?.elmas || 1) * (o.olay.hediye?.adet || 1), true);
+      }
     } catch { /* yoksay */ }
   });
 });
@@ -184,6 +209,7 @@ async function tiktokBaslat() {
     };
     log(`🎁 ${olay.kullanici.ad} → ${olay.hediye.ad} x${olay.hediye.adet} (${olay.hediye.elmas} elmas)`);
     yayinla(olay);
+    skorEkle(olay.kullanici, Math.max(1, olay.hediye.elmas) * olay.hediye.adet, false);
   });
   baglanti.on(WebcastEvent.CHAT, d => yayinla({ tur: 'sohbet', kullanici: kisi(d.user), mesaj: d.comment || '' }));
   baglanti.on(WebcastEvent.LIKE, d => yayinla({ tur: 'begeni', kullanici: kisi(d.user), adet: d.likeCount || 1, toplam: d.totalLikeCount || 0 }));
@@ -193,6 +219,13 @@ async function tiktokBaslat() {
 
   baglan();
 }
+
+// Beklenmeyen bir hata tüm gün süren yayını düşürmesin
+process.on('uncaughtException', e => log('Beklenmeyen hata (devam ediliyor):', e?.message || e));
+process.on('unhandledRejection', e => log('Beklenmeyen hata (devam ediliyor):', e?.message || e));
+sunucu.on('error', e => {
+  if (e.code === 'EADDRINUSE') { log(`Port ${PORT} kullanımda — oyun zaten açık olabilir. Diğer siyah pencereyi kapatıp tekrar dene.`); process.exit(1); }
+});
 
 sunucu.listen(PORT, '127.0.0.1', () => {
   log('==============================================');

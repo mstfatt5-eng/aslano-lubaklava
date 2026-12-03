@@ -1,12 +1,13 @@
 // Karakterler: temizlikçi (otonom), yardımcı ekip, robot süpürge, parti kalabalığı
 import * as THREE from 'three';
+import { karakter as kenney, AnimKontrol } from './modeller.js';
 
 const std = (renk, o = {}) => new THREE.MeshStandardMaterial({ color: renk, roughness: 0.6, ...o });
 
 export function isimEtiketi(metin, renk = '#ffffff') {
   const c = document.createElement('canvas'); c.width = 512; c.height = 96;
   const g = c.getContext('2d');
-  g.font = '900 54px Arial Black, Arial'; let m = metin;
+  g.font = '54px Bungee, Arial Black'; let m = metin;
   while (g.measureText(m).width > 470 && m.length > 3) m = m.slice(0, -2) + '…';
   const w = g.measureText(m).width + 40;
   g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect((512 - w) / 2, 8, w, 80, 40); g.fill();
@@ -17,7 +18,51 @@ export function isimEtiketi(metin, renk = '#ffffff') {
   return s;
 }
 
-// Basit insan modeli
+// Kenney karakteri + iş ekipmanı (baret, su tankı, yıkama tabancası)
+export function isci(ad, { boy = 1.9, baret = 0xffc400, aletli = true, tank = true } = {}) {
+  const m = kenney(ad, { boy });
+  if (!m) return null;
+  m.sahne.updateMatrixWorld(true);
+  const H = boy;
+  if (baret !== null && m.kemik.head) {
+    const kafa = m.kemik.head, hb = new THREE.Vector3(); kafa.getWorldPosition(hb);
+    const ust = (m.kafaUst - hb.y) / m.olcek, gen = 0.30 * H / m.olcek;
+    const b = new THREE.Group(); b.position.y = ust - gen * 0.12; kafa.add(b);
+    const kubbe = new THREE.Mesh(new THREE.SphereGeometry(gen * 0.8, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), std(baret, { roughness: 0.35 }));
+    kubbe.scale.set(1.08, 0.72, 1.08); kubbe.castShadow = true; b.add(kubbe);
+    const siper = new THREE.Mesh(new THREE.CylinderGeometry(gen * 0.95, gen * 0.95, gen * 0.06, 24), std(baret, { roughness: 0.35 }));
+    siper.position.z = gen * 0.08; siper.scale.set(1, 1, 1.12); b.add(siper);
+    const serit = new THREE.Mesh(new THREE.TorusGeometry(gen * 0.83, gen * 0.035, 6, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+    serit.rotation.x = Math.PI / 2; serit.position.y = gen * 0.08; b.add(serit);
+  }
+  if (tank && m.kemik.torso) {
+    const t = new THREE.Group(), gen = 0.2 * H / m.olcek; m.kemik.torso.add(t);
+    t.position.set(0, gen * 1.5, -gen * 0.95);
+    const silindir = new THREE.Mesh(new THREE.CylinderGeometry(gen * 0.45, gen * 0.45, gen * 1.5, 16), std(0x1e90ff, { roughness: 0.3, metalness: 0.4 }));
+    silindir.castShadow = true; t.add(silindir);
+    const kapak = new THREE.Mesh(new THREE.SphereGeometry(gen * 0.45, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(0xdddddd, { metalness: 0.8, roughness: 0.3 }));
+    kapak.position.y = gen * 0.75; t.add(kapak);
+    const isik = new THREE.Mesh(new THREE.BoxGeometry(gen * 0.1, gen * 0.9, gen * 0.1), new THREE.MeshBasicMaterial({ color: 0x00e5ff, toneMapped: false }));
+    isik.position.z = -gen * 0.45; t.add(isik);
+  }
+  let alet = null, uc = null;
+  if (aletli) {
+    alet = new THREE.Group(); alet.position.set(0.02 * H, 0.33 * H, 0.2 * H); m.govde.add(alet);
+    const g = new THREE.Mesh(new THREE.BoxGeometry(0.07 * H, 0.09 * H, 0.17 * H), std(0xffc400, { roughness: 0.4 })); g.castShadow = true; alet.add(g);
+    const sap = new THREE.Mesh(new THREE.BoxGeometry(0.045 * H, 0.1 * H, 0.05 * H), std(0x222222)); sap.position.set(0, -0.07 * H, -0.03 * H); alet.add(sap);
+    const namlu = new THREE.Mesh(new THREE.CylinderGeometry(0.014 * H, 0.014 * H, 0.42 * H, 8), std(0x333333, { metalness: 0.7, roughness: 0.3 }));
+    namlu.rotation.x = Math.PI / 2; namlu.position.z = 0.29 * H; alet.add(namlu);
+    const agiz = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * H, 0.014 * H, 0.04 * H, 8), new THREE.MeshBasicMaterial({ color: 0x00e5ff, toneMapped: false }));
+    agiz.rotation.x = Math.PI / 2; agiz.position.z = 0.5 * H; alet.add(agiz);
+    uc = new THREE.Object3D(); uc.position.z = 0.52 * H; alet.add(uc);
+    alet.rotation.x = 0.35;
+  }
+  m.alet = alet; m.uc = uc;
+  m.kontrol = new AnimKontrol(m, { aletli });
+  return m;
+}
+
+// Basit insan modeli (yedek: modeller yüklenemezse)
 export function insan({ yelek = 0xffd400, gomlek = 0x2850c8, pantolon = 0x1c2a55, ten = 0xe0a878, sapka = 0xffd400, sac = null, boy = 1, aletli = true } = {}) {
   const kok = new THREE.Group();
   const govde = new THREE.Group(); kok.add(govde);
@@ -92,7 +137,14 @@ export class Yuruyen {
     this.yuruyor = true;
   }
   animasyon(dt, t) {
-    const m = this.m; if (!m.bacaklar) return;
+    const m = this.m;
+    if (m.kontrol) {
+      m.kontrol.guncelle(dt, { yuruyor: this.yuruyor, hizli: this.carpan > 1.3, dans: this.dans, hiz: this.yuruyor ? Math.min(1.6, this.carpan) : 1 });
+      if (m.alet) { m.alet.visible = !this.dans; m.alet.rotation.y = this.temizliyor ? Math.sin(t * 5) * 0.3 : 0; }
+      if (this.dans) m.govde.position.y = Math.abs(Math.sin(t * 6.5 + this.faz)) * 0.08; else m.govde.position.y = 0;
+      return;
+    }
+    if (!m.bacaklar) return;
     if (this.dans) {
       const b = Math.sin(t * 13 + this.faz);
       m.govde.position.y = Math.abs(b) * 0.12; m.govde.rotation.z = b * 0.08;

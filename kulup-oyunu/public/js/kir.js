@@ -1,5 +1,7 @@
 // Kir sistemi: her kir bir "can" (hp) taşır, temizlendikçe küçülür ve kaybolur.
 import * as THREE from 'three';
+import { kalici, serbestBirak } from './bellek.js';
+import { nesne } from './modeller.js';
 
 const dokuOnbellek = {};
 function lekeDoku(anahtar, renk1, renk2, parlak = false) {
@@ -26,7 +28,7 @@ function lekeDoku(anahtar, renk1, renk2, parlak = false) {
     const gr = g.createRadialGradient(100, 90, 2, 100, 90, 60); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = gr; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'source-over';
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const t = kalici(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace;
   return (dokuOnbellek[anahtar] = t);
 }
 
@@ -41,8 +43,9 @@ const geo = {
   pizza: new THREE.BoxGeometry(0.7, 0.06, 0.7),
   leke: new THREE.PlaneGeometry(1, 1),
 };
+for (const g of Object.values(geo)) kalici(g);
 const mat = {};
-const m = (ad, renk, o = {}) => (mat[ad] ||= new THREE.MeshStandardMaterial({ color: renk, roughness: 0.5, ...o }));
+const m = (ad, renk, o = {}) => (mat[ad] ||= kalici(new THREE.MeshStandardMaterial({ color: renk, roughness: 0.5, ...o })));
 
 let katman = 0;
 function leke(doku, boyut, opaklik = 0.95, parlak = false) {
@@ -120,6 +123,8 @@ export class Kir {
       }
       case 'donut': {
         const l = leke(lekeDoku('kirinti', '#7a4a20', '#c08a50'), 3.4 * olcek); G.add(l); k.lekeler.push(l);
+        const hazir = nesne('donut', 2.9 * olcek);
+        if (hazir) { objeEkle(hazir, 0, 0.02, 0); hazir.rotation.y = Math.random() * 6.28; break; }
         const d = objeEkle(new THREE.Mesh(new THREE.TorusGeometry(0.95 * olcek, 0.42 * olcek, 16, 36), m('hamur', 0xd08a3a, { roughness: 0.7 })), 0, 0.42 * olcek, 0);
         d.rotation.x = -Math.PI / 2;
         const sos = new THREE.Mesh(new THREE.TorusGeometry(0.95 * olcek, 0.43 * olcek, 16, 36, Math.PI * 2), m('sos', 0xff6fb5, { roughness: 0.25 }));
@@ -200,8 +205,7 @@ export class Kir {
   sil(k, temizlendi = false) {
     if (k.silindi) return;
     k.silindi = true; k.hp = 0;
-    this.sahne.remove(k.grup);
-    for (const l of k.lekeler) l.material.dispose();
+    serbestBirak(k.grup);
     this.liste = this.liste.filter(x => x !== k);
     if (temizlendi && this.silinince) this.silinince(k);
   }

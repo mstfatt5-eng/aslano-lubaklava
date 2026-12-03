@@ -31,7 +31,8 @@ Sabah açıp akşama kadar bırakabilirsin.
 1. OBS'de tuvali dikey yap: **Ayarlar → Video → Temel çözünürlük `1080x1920`**,
    Çıkış çözünürlüğü de `1080x1920`.
 2. **Kaynaklar → + → Tarayıcı (Browser)**:
-   - URL: `http://localhost:3000/`
+   - ✅ **Yerel dosya** kutusunu işaretle ve bu klasördeki **`OBS.html`** dosyasını seç.
+     (OBS, BASLAT.bat'tan önce açılsa bile oyun sunucusu açılınca ekran kendiliğinden gelir.)
    - Genişlik `1080`, Yükseklik `1920`
    - ✅ **Sesi OBS üzerinden kontrol et** (Control audio via OBS) — müzik ve sesin yayına gitmesi için
    - ⬜ "Görünür değilken kaynağı kapat" kutusu **boş** kalsın

@@ -21,7 +21,7 @@
     { "minElmas": 100, "etki": "kamyon" }
   ],
   "buyukHediyeMinElmas": 100,
-  "buyukHediyeAciklama": { "ikon": "🦁", "yazi": "Büyük hediyeler", "aciklama": "Çöp kamyonu + dev ekran" },
+  "buyukHediyeAciklama": { "ikon": "🦁", "yazi": "Büyük hediyeler", "aciklama": "Kamyon + dev ekran" },
 
   "seriHediyeMaxTekrar": 10,
 
@@ -35,6 +35,7 @@
   "komutSuresiSn": 10,
   "komutBeklemeSn": 4,
   "hizIcinBegeni": 100,
+  "begeniHedefi": 1000,
 
   "konusma": {
     "bostaKonusmaMinSn": 45,
@@ -48,5 +49,6 @@
     "minSn": 35,
     "maxSn": 75
   },
-  "partiSuresiSn": 25
+  "partiSuresiSn": 25,
+  "kalite": "yuksek"
 }

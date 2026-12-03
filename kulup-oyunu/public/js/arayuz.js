@@ -23,6 +23,8 @@ export class Arayuz {
     if (b) lj.insertAdjacentHTML('beforeend', `<div class="lj buyuk"><span class="i">${b.ikon}</span><span class="a">${kacis(b.yazi)}</span><span class="e">${kacis(b.aciklama)}</span></div>`);
     this.altyaziMetin = null;
     this.altyaziZaman = [];
+    this.begeniHedef(0, ayar.begeniHedefi ?? 1000);
+    if (!(ayar.begeniHedefi > 0)) $('#begeni-hedef').style.display = 'none';
   }
 
   temizlik(yuzde) {
@@ -69,6 +71,20 @@ export class Arayuz {
     const el = $('#durum-rozet');
     el.textContent = (baglandi ? '🟢 ' : '🟠 ') + mesaj;
     el.classList.toggle('ok', !!baglandi && !test);
+  }
+
+  begeniHedef(n, hedef) {
+    $('#begeni-dolgu').style.width = Math.min(100, 100 * n / hedef) + '%';
+    $('#begeni-yazi').textContent = n >= hedef ? '❤️ HEDEF TAMAM → DİSKO PARTİSİ!' : `❤️ ${n} / ${hedef} BEĞENİ → DİSKO PARTİSİ`;
+    $('#begeni-hedef').classList.toggle('dolu', n >= hedef);
+  }
+
+  kombo(n) {
+    const el = $('#kombo');
+    el.querySelector('b').textContent = 'x' + n;
+    el.classList.remove('cik', 'vur'); void el.offsetWidth; el.classList.add('goster', 'vur');
+    clearTimeout(this.komboZaman);
+    this.komboZaman = setTimeout(() => { el.classList.add('cik'); el.classList.remove('goster'); }, 5000);
   }
 
   turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }

@@ -47,7 +47,23 @@ export class Parcaciklar {
   }
 }
 
-// Çöp kamyonu modeli
+// Kenney çöp kamyonu (varsa) — ön tarafı +z'ye bakacak şekilde
+export function kenneyKamyon(nesneFn) {
+  const dis = nesneFn('garbage_truck', 7.2, 'max'); if (!dis) return null;
+  const ic = dis.children[0]; const dugum = {}; ic.traverse(o => { if (o.name) dugum[o.name] = o; });
+  dis.updateMatrixWorld(true);
+  const on = new THREE.Vector3(), arka = new THREE.Vector3();
+  dugum['wheel-front-left']?.getWorldPosition(on); dugum['wheel-back-left']?.getWorldPosition(arka);
+  const kok = new THREE.Group(); kok.add(dis);
+  dis.rotation.y = Math.atan2(on.x - arka.x, on.z - arka.z); // önü +z
+  const tekerler = ['wheel-front-left', 'wheel-front-right', 'wheel-back-left', 'wheel-back-right'].map(n => dugum[n]).filter(Boolean);
+  const tepe = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.3), new THREE.MeshBasicMaterial({ color: 0xff8a00, toneMapped: false }));
+  const b = new THREE.Box3().setFromObject(kok); tepe.position.set(0, b.max.y + 0.08, 0); kok.add(tepe);
+  const kol = dugum.arm || new THREE.Object3D();
+  return { kok, damper: kol, kolBas: kol.rotation.clone(), tekerler, tepe, kenney: true };
+}
+
+// Çöp kamyonu modeli (yedek)
 export function kamyonModel() {
   const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, ...o });
   const kok = new THREE.Group();

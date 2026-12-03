@@ -1,5 +1,6 @@
 // 3D gece kulübü sahnesi + yol bulma ızgarası + dev LED ekran
 import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 export const ODA = { xMin: -10, xMax: 10, zMin: -14, zMax: 14, disZ: 22, kapiX: 3.2 };
 
@@ -20,7 +21,7 @@ function kanvasDoku(w, h, ciz) {
 
 export function neonYazi(metin, renk, boy = 1) {
   const t = kanvasDoku(512, 160, (g, w, h) => {
-    g.font = '900 110px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '110px Bungee, Arial Black'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = renk; g.shadowBlur = 30; g.fillStyle = renk; g.fillText(metin, w / 2, h / 2);
     g.shadowBlur = 8; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(metin, w / 2, h / 2);
   });
@@ -59,8 +60,14 @@ export class Kulup {
       }
     });
     zeminDoku.wrapS = zeminDoku.wrapT = THREE.RepeatWrapping; zeminDoku.repeat.set(5, 7);
-    const zemin = new THREE.Mesh(new THREE.PlaneGeometry(20, 28), std(0xffffff, { map: zeminDoku, roughness: 0.28, metalness: 0.35 }));
+    const yansima = (this.ayar.kalite || 'yuksek') === 'yuksek';
+    const zemin = new THREE.Mesh(new THREE.PlaneGeometry(20, 28), std(0xffffff, { map: zeminDoku, roughness: 0.28, metalness: 0.35, transparent: yansima, opacity: 0.82 }));
     zemin.rotation.x = -Math.PI / 2; zemin.receiveShadow = true; S.add(zemin);
+    if (yansima) {
+      // Parlak zemin: neon ışıkları ve karakterler yerde yansır
+      const ayna = new Reflector(new THREE.PlaneGeometry(20, 28), { textureWidth: 512, textureHeight: 720, color: 0x6e6e7e, clipBias: 0.003 });
+      ayna.rotation.x = -Math.PI / 2; ayna.position.y = -0.004; S.add(ayna);
+    }
 
     // Dışarısı (kaldırım) — kamyon buradan girer
     const kaldirim = new THREE.Mesh(new THREE.PlaneGeometry(40, 12), std(0x2a2a30, { roughness: 0.9 }));
@@ -105,12 +112,12 @@ export class Kulup {
 
     // --- DJ kabini ---
     kutu(8, 0.45, 3, std(0x1a1a22, { metalness: 0.5, roughness: 0.4 }), 0, 0.225, -12.5);
-    const masa = kutu(4, 1.05, 1.0, std(0x0c0c12, { metalness: 0.6, roughness: 0.3 }), 0, 0.98, -11.5);
-    const masaNeon = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.18), neon(0x00e5ff)); masaNeon.position.set(0, 0.85, -10.99); S.add(masaNeon);
+    const masa = kutu(4, 0.75, 1.0, std(0x0c0c12, { metalness: 0.6, roughness: 0.3 }), 0, 0.82, -11.5);
+    const masaNeon = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.18), neon(0x00e5ff)); masaNeon.position.set(0, 0.7, -10.99); S.add(masaNeon);
     this.djNeon = masaNeon;
     for (const x of [-1.1, 1.1]) {
       const plak = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 24), std(0x111111, { metalness: 0.2, roughness: 0.2 }));
-      plak.position.set(x, 1.53, -11.55); S.add(plak); this.hareketli.push(t => { plak.rotation.y = t * 3.5; });
+      plak.position.set(x, 1.22, -11.55); S.add(plak); this.hareketli.push(t => { plak.rotation.y = t * 3.5; });
       const etiket = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.055, 16), neon(0xff2bd6)); etiket.position.copy(plak.position); S.add(etiket);
     }
     this.engel(-4.2, -14, 4.2, -10.85);
@@ -208,6 +215,33 @@ export class Kulup {
     kutu(7.2, 0.4, 0.4, std(0x15101e, { metalness: 0.6 }), 0, 3.5, 14.15);
     const girisYazi = neonYazi('GİRİŞ', '#00a8c0', 0.7); girisYazi.position.set(0, 3.5, 14.4); girisYazi.rotation.x = -0.5; S.add(girisYazi);
     const paspas = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.6), std(0x8a1030, { roughness: 1 })); paspas.rotation.x = -Math.PI / 2; paspas.position.set(0, 0.012, 13); S.add(paspas);
+
+    // --- Dekor: neon tabelalar ve LED şeritler ---
+    const neonCizim = (ciz, w, h, renk) => {
+      const t = kanvasDoku(256, 256, (g) => { g.strokeStyle = renk; g.lineWidth = 10; g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = renk; g.shadowBlur = 24; ciz(g); g.shadowBlur = 6; g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; ciz(g); });
+      return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }));
+    };
+    const kadeh = neonCizim(g => { g.beginPath(); g.moveTo(60, 50); g.lineTo(196, 50); g.lineTo(128, 140); g.closePath(); g.moveTo(128, 140); g.lineTo(128, 210); g.moveTo(90, 214); g.lineTo(166, 214); g.moveTo(150, 30); g.lineTo(175, 80); g.stroke(); g.beginPath(); g.arc(178, 52, 14, 0, 6.28); g.stroke(); }, 2.2, 2.2, '#00e5ff');
+    kadeh.position.set(-8.3, 3.8, -13.85); S.add(kadeh);
+    const kalp = neonCizim(g => { g.beginPath(); g.moveTo(128, 210); g.bezierCurveTo(20, 140, 30, 40, 128, 85); g.bezierCurveTo(226, 40, 236, 140, 128, 210); g.stroke(); }, 2.2, 2.2, '#ff2bd6');
+    kalp.position.set(8.3, 3.8, -13.85); S.add(kalp);
+    this.hareketli.push((t, v) => { kalp.scale.setScalar(1 + v * 0.08); });
+    const dansYazi = neonYazi('DANCE', '#b84bff', 1.1); dansYazi.rotation.y = Math.PI / 2; dansYazi.position.set(-9.9, 4.3, 7); S.add(dansYazi);
+    const gece = neonYazi('NIGHT', '#00e5ff', 1.1); gece.rotation.y = -Math.PI / 2; gece.position.set(9.9, 4.3, 7); S.add(gece);
+    this.ledSeritler = [];
+    for (const x of [-9.93, 9.93]) for (let k = 0; k < 7; k++) {
+      const z = -12 + k * 4, m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.8, 0.12), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+      m.position.set(x, 3.2, z); S.add(m); this.ledSeritler.push({ m, k, x });
+    }
+    // Duman/sis: yerde süzülen yumuşak bulutlar
+    const dumanDoku = kanvasDoku(128, 128, (g) => { for (let k = 0; k < 14; k++) { const x = 30 + Math.random() * 68, y = 30 + Math.random() * 68, r = 18 + Math.random() * 30; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } });
+    this.dumanlar = [];
+    for (let k = 0; k < 14; k++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dumanDoku, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xb070ff }));
+      const b = 4 + Math.random() * 3; sp.scale.set(b, b * 0.55, 1);
+      sp.position.set(-6 + Math.random() * 12, 0.7 + Math.random() * 0.8, -11 + Math.random() * 14); sp.renderOrder = 5; S.add(sp);
+      this.dumanlar.push({ sp, hiz: 0.15 + Math.random() * 0.25, faz: Math.random() * 6 });
+    }
 
     // --- Işıklar ---
     S.add(new THREE.HemisphereLight(0x6a4cff, 0x1a0820, 0.55));
@@ -341,6 +375,38 @@ export class Kulup {
     this.ledFoto = null;
     if (kullanici?.foto) { const im = new Image(); im.onload = () => { if (this.ledMod.kullanici === kullanici) this.ledFoto = im; }; im.src = kullanici.foto; }
   }
+  // Günün en iyileri (sunucudan gelir); fotoğraflar önbelleğe alınır
+  skorAyarla(liste) {
+    this.skor = liste; this.skorFoto ||= new Map();
+    for (const k of liste) if (k.foto && !this.skorFoto.has(k.foto)) {
+      const im = new Image(); this.skorFoto.set(k.foto, null);
+      im.onload = () => this.skorFoto.set(k.foto, im); im.src = k.foto;
+    }
+    if (this.skorFoto.size > 60) for (const f of [...this.skorFoto.keys()].slice(0, 30)) this.skorFoto.delete(f);
+  }
+  ledSkor(g, t, W, H) {
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '58px Bungee, Arial Black'; g.fillStyle = '#ffe94a'; g.shadowColor = '#ff8a00'; g.shadowBlur = 25;
+    g.fillText('🏆 GÜNÜN EN İYİLERİ', W / 2, 62); g.shadowBlur = 0;
+    const ilk = this.skor.slice(0, 3), renk = ['#ffd700', '#d8e2ee', '#e3925a'];
+    const xs = ilk.length === 1 ? [W / 2] : ilk.length === 2 ? [W * 0.32, W * 0.68] : [W * 0.5, W * 0.18, W * 0.82];
+    ilk.forEach((k, i) => {
+      const x = xs[i], y = i === 0 ? 205 : 225, r = i === 0 ? 82 : 66;
+      g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.closePath();
+      g.fillStyle = `hsl(${(k.ad || '').length * 40 % 360} 70% 45%)`; g.fill(); g.clip();
+      const im = k.foto && this.skorFoto?.get(k.foto);
+      if (im) g.drawImage(im, x - r, y - r, r * 2, r * 2);
+      else { g.fillStyle = '#fff'; g.font = `${r}px Bungee, Arial Black`; g.fillText((k.ad || '?').charAt(0).toUpperCase(), x, y + 6); }
+      g.restore();
+      g.lineWidth = 9; g.strokeStyle = renk[i]; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = renk[i]; g.beginPath(); g.arc(x + r * 0.72, y - r * 0.72, 26, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1a0a00'; g.font = '30px Bungee, Arial Black'; g.fillText(String(i + 1), x + r * 0.72, y - r * 0.72 + 2);
+      let ad = k.ad || 'Biri'; g.font = '700 38px Rubik, Arial';
+      while (g.measureText(ad).width > 290 && ad.length > 3) ad = ad.slice(0, -2) + '…';
+      g.fillStyle = '#fff'; g.fillText(ad, x, y + r + 40);
+      g.font = '30px Bungee, Arial Black'; g.fillStyle = '#00e5ff'; g.fillText(`💎 ${k.elmas}`, x, y + r + 84);
+    });
+  }
   ledParti(sure) { this.ledMod = { tur: 'parti', bitis: performance.now() + sure * 1000 }; }
 
   ledCiz(t, vurus, temizlik) {
@@ -359,36 +425,38 @@ export class Kulup {
       g.save(); g.beginPath(); g.arc(250, 230, r, 0, Math.PI * 2); g.closePath();
       g.fillStyle = `hsl(${(m.kullanici?.ad || '').length * 40 % 360} 70% 45%)`; g.fill(); g.clip();
       if (this.ledFoto) g.drawImage(this.ledFoto, 250 - r, 230 - r, r * 2, r * 2);
-      else { g.fillStyle = '#fff'; g.font = '900 180px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((m.kullanici?.ad || '?').charAt(0).toUpperCase(), 250, 240); }
+      else { g.fillStyle = '#fff'; g.font = '180px Bungee, Arial Black'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((m.kullanici?.ad || '?').charAt(0).toUpperCase(), 250, 240); }
       g.restore();
       g.lineWidth = 12; g.strokeStyle = '#fff'; g.beginPath(); g.arc(250, 230, r, 0, Math.PI * 2); g.stroke();
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillStyle = '#ffe94a'; g.font = '900 54px Arial Black, Arial'; g.fillText('GÜNÜN KAHRAMANI', 440, 110);
-      let ad = '@' + (m.kullanici?.ad || 'biri'); g.font = '900 72px Arial Black, Arial';
+      g.fillStyle = '#ffe94a'; g.font = '54px Bungee, Arial Black'; g.fillText('GÜNÜN KAHRAMANI', 440, 110);
+      let ad = '@' + (m.kullanici?.ad || 'biri'); g.font = '72px Bungee, Arial Black';
       while (g.measureText(ad).width > 560 && ad.length > 4) ad = ad.slice(0, -2) + '…';
       g.fillStyle = '#fff'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 25; g.fillText(ad, 440, 215); g.shadowBlur = 0;
-      g.fillStyle = '#00e5ff'; g.font = '900 46px Arial Black, Arial'; g.fillText(m.ust || '', 440, 310);
-      g.fillStyle = '#fff'; g.font = '700 36px Arial'; g.fillText(m.alt || '', 440, 370);
+      g.fillStyle = '#00e5ff'; g.font = '46px Bungee, Arial Black'; g.fillText(m.ust || '', 440, 310);
+      g.fillStyle = '#fff'; g.font = '700 36px Rubik, Arial'; g.fillText(m.alt || '', 440, 370);
     } else if (m.tur === 'parti') {
       for (let k = 0; k < 32; k++) {
         const h = (Math.sin(t * 7 + k * 0.6) * 0.5 + 0.5) * (0.4 + vurus * 0.6) * H;
         g.fillStyle = `hsl(${(k * 12 + t * 200) % 360} 100% 55%)`; g.fillRect(k * 32 + 3, H - h, 26, h);
       }
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 170px Arial Black, Arial';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '170px Bungee, Arial Black';
       g.fillStyle = '#fff'; g.shadowColor = `hsl(${(t * 300) % 360} 100% 60%)`; g.shadowBlur = 40;
       g.fillText('PARTİ!', W / 2, H / 2 - 20 + Math.sin(t * 8) * 10); g.shadowBlur = 0;
     } else {
-      // Normal: ekolayzer + başlık + komut bilgisi
+      // Normal: ekolayzer + başlık + komut bilgisi (ara ara günün en iyileri)
+      const skorSirasi = this.skor?.length && Math.floor(t / 9) % 2 === 1;
       for (let k = 0; k < 40; k++) {
         const h = (Math.sin(t * 3 + k * 0.45) * 0.3 + 0.35 + vurus * 0.3 * Math.sin(k)) * 180;
         g.fillStyle = `hsla(${280 + k * 3} 100% 55% / .55)`; g.fillRect(k * 25.6 + 2, H - Math.abs(h), 20, Math.abs(h));
       }
+      if (skorSirasi) { this.ledSkor(g, t, W, H); this.ledDoku.needsUpdate = true; return; }
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '900 78px Arial Black, Arial'; g.fillStyle = '#fff'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 30;
+      g.font = '78px Bungee, Arial Black'; g.fillStyle = '#fff'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 30;
       g.fillText(this.ayar.oyunAdi || 'GECE KULÜBÜ', W / 2, 95); g.shadowBlur = 0;
-      g.font = '900 56px Arial Black, Arial'; g.fillStyle = temizlik > 70 ? '#00ff9d' : temizlik > 35 ? '#ffe94a' : '#ff4a6a';
+      g.font = '56px Bungee, Arial Black'; g.fillStyle = temizlik > 70 ? '#00ff9d' : temizlik > 35 ? '#ffe94a' : '#ff4a6a';
       g.fillText(`%${Math.round(temizlik)} TEMİZ`, W / 2, 200);
-      g.font = '800 36px Arial'; g.fillStyle = '#00e5ff';
+      g.font = '800 36px Rubik, Arial'; g.fillStyle = '#00e5ff';
       g.fillText('Hediye at → kulüp dağılsın!', W / 2, 285);
     }
     this.ledDoku.needsUpdate = true;
@@ -402,7 +470,7 @@ export class Kulup {
     for (let a = 0; a < this.pistN; a++) for (let b = 0; b < this.pistN; b++) {
       const desen = parti ? ((a + b + adimNo) % 4) : (Math.sin(a * 0.9 + b * 0.7 + t * 1.5) > 0.3 ? 1 : 0) + ((a * 7 + b * 3 + adimNo) % 9 === 0 ? 2 : 0);
       const hue = parti ? (desen * 0.25 + t * 0.1) % 1 : 0.8 + 0.12 * Math.sin(a * 0.4 + t * 0.6);
-      const l = parti ? 0.45 + vurus * 0.15 : desen ? 0.22 + vurus * 0.08 : 0.06;
+      const l = parti ? 0.3 + vurus * 0.12 : desen ? 0.22 + vurus * 0.08 : 0.06;
       c.setHSL(hue, 1, l); this.pist.setColorAt(i++, c);
     }
     this.pist.instanceColor.needsUpdate = true;
@@ -417,8 +485,13 @@ export class Kulup {
       if (parti) h.mat.color.setHSL((t * 0.2 + h.faz * 0.1) % 1, 1, 0.55); else h.mat.color.copy(h.renk);
     }
     this.diskoTopu.rotation.y = t * 0.6;
-    this.diskoIsik.intensity = parti ? 25 + vurus * 15 : 0;
+    this.diskoIsik.intensity = parti ? 10 + vurus * 6 : 0;
     this.djNeon.material.color.setHSL((t * 0.15) % 1, 1, 0.55);
+    for (const l of this.ledSeritler) l.m.material.color.setHSL((t * (parti ? 0.4 : 0.08) + l.k * 0.06 + (l.x > 0 ? 0.5 : 0)) % 1, 1, 0.5 * (0.6 + 0.4 * Math.sin(t * 3 + l.k)) + vurus * 0.12);
+    for (const d of this.dumanlar) {
+      d.sp.position.x += Math.sin(t * 0.2 + d.faz) * d.hiz * dt; d.sp.position.z += Math.cos(t * 0.17 + d.faz) * d.hiz * dt * 0.6;
+      d.sp.material.color.setHSL((t * 0.05 + d.faz * 0.1) % 1, 0.8, 0.55); d.sp.material.opacity = (parti ? 0.18 : 0.1) + Math.sin(t * 0.5 + d.faz) * 0.03;
+    }
     // Komut halkası
     if (this.komutHalka.material.opacity > 0) { this.komutHalka.rotation.z += dt; this.komutHalka.scale.setScalar(1 + Math.sin(t * 6) * 0.08); }
     if (!this._ledZaman || t - this._ledZaman > 1 / 30) { this._ledZaman = t; this.ledCiz(t, vurus, temizlik); }

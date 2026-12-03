@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Gece Kulübü Temizliği — OBS başlatıcı</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05010d; color: #fff; font: 700 42px Arial, sans-serif;
+    display: flex; align-items: center; justify-content: center; text-align: center; }
+  small { display: block; font-size: 24px; opacity: .7; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div>Oyun sunucusu bekleniyor...<small>BASLAT.bat çalışıyor mu?</small></div>
+<script>
+// OBS'de "Yerel dosya" olarak bu sayfayı seç. Sunucu açılınca oyuna kendiliğinden geçer.
+const ADRES = 'http://localhost:3000/';
+async function dene() {
+  try {
+    await fetch(ADRES + 'ayarlar', { mode: 'no-cors', cache: 'no-store' });
+    location.href = ADRES;
+  } catch { setTimeout(dene, 2000); }
+}
+dene();
+</script>
+</body>
+</html>
