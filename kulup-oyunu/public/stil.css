@@ -84,7 +84,7 @@ body { display: flex; align-items: center; justify-content: center;
   border: .25cqw solid rgba(0,229,255,.6); }
 #komut-yardim b { color: #00e5ff; font-size: 3cqw; }
 
-#turbo { font-family: var(--baslik); position: absolute; left: 3cqw; top: 40cqh; font-size: 5cqw; color: #ffe94a; opacity: 0; pointer-events: none;
+#turbo { font-family: var(--baslik); position: absolute; left: 3cqw; top: 47cqh; font-size: 5cqw; color: #ffe94a; opacity: 0; pointer-events: none;
   text-shadow: 0 0 2cqw #ffb700, 0 .4cqw 0 #000; }
 #turbo.aktif { opacity: 1; animation: titre .25s infinite alternate; }
 @keyframes titre { from { transform: rotate(-4deg) scale(1); } to { transform: rotate(4deg) scale(1.08); } }
@@ -107,7 +107,7 @@ body { display: flex; align-items: center; justify-content: center;
 #begeni-hedef.dolu { animation: titre .2s infinite alternate; }
 
 /* Kombo sayacı */
-#kombo { position: absolute; right: 4cqw; top: 40cqh; font-family: var(--baslik); text-align: center; pointer-events: none; opacity: 0;
+#kombo { position: absolute; right: 4cqw; top: 47cqh; font-family: var(--baslik); text-align: center; pointer-events: none; opacity: 0;
   color: #ffe94a; text-shadow: 0 0 2cqw #ff2bd6, 0 .5cqw 0 #5a0050; line-height: .95; }
 #kombo b { display: block; font-size: 10cqw; font-weight: 400; }
 #kombo span { font-size: 4cqw; color: #fff; }
@@ -119,3 +119,24 @@ body { display: flex; align-items: center; justify-content: center;
 
 /* Oyun penceresi modu (LIVE Studio pencere yakalama): kenar boşluğu yok */
 body.pencere #sahne { width: min(100vw, calc(100vh * 9 / 16)); }
+
+/* Pislik Canavarı can barı */
+#canavar-bar { position: absolute; left: 50%; top: 37.2cqh; width: 78cqw; transform: translateX(-50%) scale(.6); opacity: 0; pointer-events: none;
+  transition: opacity .4s, transform .4s cubic-bezier(.3,1.6,.5,1); text-align: center; }
+#canavar-bar.goster { opacity: 1; transform: translateX(-50%) scale(1); }
+.cb-ust { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 1cqw .4cqw; font-family: var(--baslik);
+  text-shadow: 0 .35cqw 0 #000, 0 0 1.5cqw #2aff00; }
+.cb-ad { font-size: 3.6cqw; color: #b6ff6a; }
+.cb-sure { font-size: 3cqw; color: #fff; }
+.cb-can { position: relative; height: 4.2cqw; border-radius: 2.2cqw; background: rgba(20,0,10,.85); border: .45cqw solid #b6ff6a; overflow: hidden;
+  box-shadow: 0 0 3cqw rgba(80,255,40,.7); }
+.cb-dolgu { position: absolute; inset: 0; width: 100%; background: linear-gradient(90deg, #ff2b4a, #ff9a2b 45%, #6aff3a); transition: width .25s; }
+.cb-yazi { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--baslik); font-size: 2.6cqw;
+  text-shadow: 0 .3cqw 0 #000, 0 0 1cqw #000; }
+.cb-ipucu { margin-top: .6cqw; display: inline-block; font-size: 2.5cqw; font-weight: 900; background: rgba(0,0,0,.7); padding: .6cqw 2.2cqw;
+  border-radius: 3cqw; border: .25cqw solid #b6ff6a; animation: cbNabiz 1s infinite alternate; }
+.cb-ipucu b { color: #ffe94a; }
+@keyframes cbNabiz { from { transform: scale(1); } to { transform: scale(1.06); } }
+#canavar-bar.vuruldu .cb-can { animation: cbSars .18s; }
+@keyframes cbSars { 0%,100% { transform: none; } 30% { transform: translateX(-1cqw); } 70% { transform: translateX(1cqw); } }
+#canavar-bar.kritik .cb-can { border-color: #ff2b4a; box-shadow: 0 0 3cqw rgba(255,40,60,.9); }

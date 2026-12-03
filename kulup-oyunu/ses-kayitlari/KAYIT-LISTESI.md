@@ -165,3 +165,13 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 ---
 
 **Toplam:** 61 kayıt (bunların 31'i ⭐ öncelikli).
+
+## Pislik Canavarı
+
+| Kod | Metin |
+|---|---|
+| canavar_geldi_01 | Eyvah! Pislik Canavarı çıktı! Hediye atın, VUR yazın, hep beraber yenelim! |
+| canavar_geldi_02 | Arkadaşlar canavar geldi, kulübü balçığa boğacak! Sohbete VUR yazın! |
+| canavar_yenildi_01 | Yendik! Canavar paramparça oldu, şimdi parti zamanı! |
+| canavar_yenildi_02 | Helal olsun size! Canavar avcıları sizsiniz! |
+| canavar_kacti_01 | Eyvah, canavar kaçtı! Bir dahakine daha çok vurun! |

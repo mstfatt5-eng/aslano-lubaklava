@@ -36,6 +36,10 @@
 <h2>Sohbet komutları</h2>
 <button data-k="1">1 BAR</button><button data-k="2">2 DJ</button><button data-k="3">3 PİST</button><button data-k="4">4 VİP</button><button data-k="5">5 KAPI</button>
 
+<h2>Pislik Canavarı</h2>
+<button data-o="canavar">🦠 Canavarı şimdi çağır</button>
+<button data-k="vur">💬 Sohbete "VUR" yaz</button>
+
 <h2>Demo modu</h2>
 <button id="demo">▶ Demo modunu başlat (rastgele olaylar)</button>
 
@@ -72,6 +76,7 @@ document.getElementById('demo').onclick = e => {
     () => gonder({ tur: 'giris', kullanici: kisi() }), () => gonder({ tur: 'giris', kullanici: kisi() }),
     () => gonder({ tur: 'sohbet', kullanici: kisi(), mesaj: String(1 + Math.floor(Math.random() * 5)) }),
     () => gonder({ tur: 'takip', kullanici: kisi() }), () => gonder({ tur: 'begeni', kullanici: kisi(), adet: 40 }),
+    () => gonder({ tur: 'sohbet', kullanici: kisi(), mesaj: 'vur' }), () => gonder({ tur: 'sohbet', kullanici: kisi(), mesaj: 'vur' }),
   ];
   let sayac = 0;
   demo = setInterval(() => { secenekler[Math.floor(Math.random() * secenekler.length)](); if (++sayac % 25 === 0) hediye('Lion', 29999, 1); }, 4000);

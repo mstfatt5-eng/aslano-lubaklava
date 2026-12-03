@@ -93,5 +93,18 @@ export class Arayuz {
     this.komboZaman = setTimeout(() => { el.classList.add('cik'); el.classList.remove('goster'); }, 5000);
   }
 
+  canavar(c) {
+    const el = $('#canavar-bar');
+    el.classList.toggle('goster', c.aktif);
+    if (!c.aktif) { this.canavarHp = null; return; }
+    const hp = Math.max(0, Math.ceil(c.hp));
+    $('#canavar-bar .cb-dolgu').style.width = (100 * c.oran) + '%';
+    $('#canavar-bar .cb-yazi').textContent = `${hp} / ${c.maxHp}`;
+    const s = Math.ceil(c.kalanSn); $('#canavar-bar .cb-sure').textContent = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    el.classList.toggle('kritik', c.oran < 0.25);
+    if (this.canavarHp != null && hp < this.canavarHp) { el.classList.remove('vuruldu'); void el.offsetWidth; el.classList.add('vuruldu'); }
+    this.canavarHp = hp;
+  }
+
   turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }
 }

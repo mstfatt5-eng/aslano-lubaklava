@@ -14,6 +14,7 @@ import { Ses } from './ses.js';
 import { Arayuz, hash } from './arayuz.js';
 import { serbestBirak } from './bellek.js';
 import { VipAlan } from './vip.js';
+import { Canavar } from './canavar.js';
 
 const URL_P = new URLSearchParams(location.search);
 const TEST = URL_P.has('test');
@@ -100,6 +101,12 @@ function karakterSil(ajan) {
 // VİP köşesi (günün en iyi 3'ü) — karakterSil tanımlandıktan sonra
 const vip = new VipAlan(sahne, kulup, { karakterSil, parca });
 
+// Pislik Canavarı (izleyiciler birlikte yener)
+const CAN_AYAR = { aktif: true, ilkDk: 4, aralikDk: 12, can: 300, sureSn: 180, ...(ayar.canavar || {}) };
+const canavar = new Canavar(sahne, kulup, kir, parca, {
+  sarsinti: v => { S.sarsinti = Math.max(S.sarsinti, v); }, efekt: t => ses.efekt(t), bitti: (s, a) => canavarBitti(s, a),
+});
+
 // DJ
 const djModel = isci('mini_male_d', { boy: 1.9, aletli: false, baret: null, tank: false });
 let dj = null;
@@ -115,7 +122,7 @@ const S = {
   mod: 'normal', partiBitis: 0, sonParti: performance.now(), tepeKir: 0,
   sonHediyeler: [], katilimcilar: [], sonHosgeldin: 0, sonKatilimAkis: 0,
   begeni: 0, hedefBegeni: 0, hedefBekliyor: false, kombo: 0, komboZaman: 0, turboBitis: 0, sonKomut: 0, bostaSure: rnd(ayar.konusma?.bostaKonusmaMinSn ?? 45, ayar.konusma?.bostaKonusmaMaxSn ?? 90),
-  otoKir: 6, sonHediye: 0, sarsinti: 0, odak: null,
+  otoKir: 6, sonHediye: 0, canavarZaman: performance.now() + CAN_AYAR.ilkDk * 60000, sohbetVurus: new Map(), sarsinti: 0, odak: null,
 };
 const HEDIYE_SES = { yaprak: 'yaprak', pasta: 'pasta', donut: 'donut', icki: 'icki', robot: 'robot', ekip: 'ekip', konfeti: 'konfeti', kamyon: 'buyuk' };
 
@@ -328,6 +335,46 @@ function misafirGuncelle(dt, t) {
   }
 }
 
+// ---------- Pislik Canavarı ----------
+function canavarBaslat() {
+  if (canavar.aktif) return;
+  if (S.mod === 'parti') partiBitir(true);
+  canavar.baslat({ can: CAN_AYAR.can, sureSn: CAN_AYAR.sureSn });
+  S.odak = { x: 0, z: -4.5, bitis: performance.now() + 3500 };
+  arayuz.akis({ ad: '!' }, '🦠 PİSLİK CANAVARI GELDİ!');
+  ses.konus('canavar_geldi', 5, 10);
+}
+const atisMat = new THREE.MeshBasicMaterial({ color: 0xffe36a, toneMapped: false });
+const atisGeo = new THREE.SphereGeometry(0.28, 12, 10);
+function canavaraAt(kullanici, hasar, boy = 1) { // aşağıdan canavara uçan parlak top
+  if (!canavar.aktif || !canavar.m) return;
+  const top = new THREE.Mesh(atisGeo, atisMat); top.scale.setScalar(boy);
+  const bas = { x: rnd(-6, 6), y: 2, z: 13 }; top.position.set(bas.x, bas.y, bas.z); sahne.add(top);
+  const renk = new THREE.Color().setHSL(Math.random(), 1, 0.65);
+  let t = 0; const sure = 0.55;
+  animasyonlar.push(dt => {
+    t += dt; const u = Math.min(1, t / sure);
+    const h = canavar.m?.kok.position || { x: 0, z: -4.5 };
+    top.position.set(bas.x + (h.x - bas.x) * u, bas.y + Math.sin(u * Math.PI) * 3 + u * -0.6, bas.z + (h.z - bas.z) * u);
+    parca.yay(top.position.x, top.position.y, top.position.z, rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), renk, 0.35, 0);
+    if (u >= 1) { top.removeFromParent(); ses.efekt('vur'); canavar.vur(hasar, kullanici); return true; }
+  });
+}
+function canavarBitti(sonuc, avcilar) {
+  S.canavarZaman = performance.now() + CAN_AYAR.aralikDk * 60000;
+  if (sonuc === 'yenildi') {
+    const ilk = avcilar[0];
+    if (ilk) kulup.ledKahraman(ilk.kullanici, 'CANAVAR AVCISI!', `${Math.round(ilk.hasar)} hasar verdi`, 12);
+    arayuz.akis(ilk?.kullanici || { ad: '!' }, `🏆 Avcı: ${ilk?.kullanici?.ad || 'herkes'}`);
+    for (const a of avcilar.slice(1, 3)) arayuz.akis(a.kullanici, `⚔️ ${a.kullanici.ad}: ${Math.round(a.hasar)} hasar`);
+    ses.konus('canavar_yenildi', 5, 10); havaiFisek(6);
+    setTimeout(() => { if (S.mod === 'normal' && !canavar.aktif) partiBaslat(); }, 7000);
+  } else {
+    arayuz.akis({ ad: '!' }, '😈 Canavar kaçtı, balçık bıraktı!');
+    ses.konus('canavar_kacti', 5, 10);
+  }
+}
+
 // ---------- Hediye işleme ----------
 function hediyeEtkisi(h) {
   const ad = (h.ad || '').toLowerCase().trim();
@@ -354,15 +401,26 @@ function hediyeGeldi(o) {
   if (S.mod === 'parti') partiBitir(true);
   if (buyuk) { kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
 
+  // Canavar varken kirleten hediyeler canavara saldırıya dönüşür (yardımcılar yine gelir)
+  const saldiri = canavar.aktif && !['robot', 'ekip', 'kamyon'].includes(etki);
+  if (canavar.aktif) {
+    const hasar = (8 + (hediye.elmas || 1) * 3);
+    for (let i = 0; i < Math.min(adet, 10); i++) setTimeout(() => canavaraAt(kullanici, hasar * (adet > 10 && i === 9 ? adet - 9 : 1), buyuk ? 1.6 : 1), i * 180);
+  }
+  if (saldiri) { ses.efekt('pop'); hediyeSonu(buyuk, etki); return; }
   const tekrar = (etki === 'robot' || etki === 'ekip' || etki === 'kamyon') ? Math.min(adet, 3) : adet;
   const gecikme = buyuk && S.odak?.led ? 2800 : 0;
   for (let i = 0; i < tekrar; i++) setTimeout(() => ETKILER[etki]?.(kullanici), gecikme + i * (etki === 'kamyon' ? 11000 : 650));
 
+  hediyeSonu(buyuk, etki);
+}
+function hediyeSonu(buyuk, etki) {
   const simdi = performance.now();
   S.kombo = simdi - S.komboZaman < 5000 ? S.kombo + 1 : 1; S.komboZaman = simdi;
   if (S.kombo >= 3) arayuz.kombo(S.kombo);
   S.sonHediyeler = S.sonHediyeler.filter(z => simdi - z < 6000); S.sonHediyeler.push(simdi);
   if (buyuk) ses.konus('buyuk', 5, 15);
+  else if (canavar.aktif) return;
   else if (S.sonHediyeler.length >= 4) ses.konus('kombo', 4, 6);
   else ses.konus(HEDIYE_SES[etki] || 'konfeti', 4, 8);
 }
@@ -407,6 +465,11 @@ function sohbet(o) {
   const sade = t => t.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9\s]/g, ' ').trim();
   const komutlar = {}; for (const [k, v] of Object.entries(ayar.izleyiciKomutlari || {})) komutlar[sade(k)] = v;
   const msg = sade(o.mesaj || '');
+  if (canavar.aktif && /^(vur|saldir|hadi|vurun|v)\b/.test(msg)) {
+    const kim = o.kullanici?.id || o.kullanici?.ad || '?', simdi = performance.now();
+    if (simdi - (S.sohbetVurus.get(kim) || 0) > 1500) { S.sohbetVurus.set(kim, simdi); katilimciEkle(o.kullanici); canavaraAt(o.kullanici, 3, 0.6); }
+    return;
+  }
   const bolgeAd = komutlar[msg] || komutlar[msg.split(/\s+/)[0]];
   if (!bolgeAd || !BOLGELER[bolgeAd]) return;
   const simdi = performance.now();
@@ -423,6 +486,7 @@ function sohbet(o) {
 
 function begeni(o) {
   S.begeni += o.adet || 1;
+  if (canavar.aktif) canavar.vur((o.adet || 1) * 0.3, (o.adet || 1) >= 10 ? o.kullanici : null);
   const hedef = ayar.begeniHedefi ?? 1000;
   if (hedef > 0 && !S.hedefBekliyor) {
     S.hedefBegeni += o.adet || 1;
@@ -454,6 +518,7 @@ function olay(o) {
     case 'hediye': hediyeGeldi(o); break;
     case 'sohbet': sohbet(o); break;
     case 'begeni': begeni(o); break;
+    case 'canavar': if (o.test) canavarBaslat(); break;
     case 'skor': kulup.skorAyarla(o.liste || []); vip?.guncelle(o.liste || []); break;
     case 'takip': havaiFisek(2); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `➕ ${o.kullanici?.ad} takip etti`); ses.konus('takip', 3, 6); ses.efekt('ding'); break;
     case 'paylasim': havaiFisek(3); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `🔁 ${o.kullanici?.ad} paylaştı`); ses.konus('paylas', 3, 6); break;
@@ -484,10 +549,12 @@ if (TEST) {
     if (e.key === 'l') olay({ tur: 'begeni', kullanici: sahteKisi(), adet: 120 });
     if (e.key === 'g') olay({ tur: 'giris', kullanici: sahteKisi() });
     if ('qwert'.includes(e.key)) olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: String('qwert'.indexOf(e.key) + 1) });
+    if (e.key === 'b') canavarBaslat();
+    if (e.key === 'v') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: 'vur' });
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -557,7 +624,7 @@ function dongu() {
     kir.hepsiniSil(); partiBaslat();
   }
   // Parti
-  if (S.mod === 'normal' && toplam < 0.05 && !kamyonVar && yardimcilar.length === 0 &&
+  if (S.mod === 'normal' && toplam < 0.05 && !kamyonVar && !canavar.aktif && yardimcilar.length === 0 &&
       (S.tepeKir >= 8 || simdi - S.sonParti > 8 * 60 * 1000)) partiBaslat();
   if (S.mod === 'parti') {
     if (simdi > S.partiBitis) partiBitir();
@@ -586,9 +653,14 @@ function dongu() {
   for (let i = animasyonlar.length - 1; i >= 0; i--) if (animasyonlar[i](dt, t)) animasyonlar.splice(i, 1);
   if (kulup.komutHalka.material.opacity > 0 && simdi > (kulup.komutHalka.userData.bitis || 0)) kulup.komutHalka.material.opacity = Math.max(0, kulup.komutHalka.material.opacity - dt * 2);
 
+  // Pislik Canavarı zamanlayıcısı
+  if (CAN_AYAR.aktif && !canavar.aktif && S.mod === 'normal' && !kamyonVar && simdi > S.canavarZaman) canavarBaslat();
+  canavar.kare(dt, t, ana);
+  if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);
+
   // Hediye yokken de kulüp kendiliğinden dağılsın: temizlikçi hiç boş kalmasın
   misafirGuncelle(dt, t);
-  if (S.mod === 'normal' && !kamyonVar) {
+  if (S.mod === 'normal' && !kamyonVar && !canavar.aktif) {
     const ok = ayar.bostaKirlenme || {}; // eski "otomatikKirlenme" (35-75 sn) bilerek okunmuyor
     S.otoKir -= dt;
     if (toplam < 0.5) S.otoKir = Math.min(S.otoKir, ok.bosKalinca ?? 4); // her yer temizse hemen yeni olay

@@ -66,6 +66,7 @@ const TURLER = {
   icki:    { hp: 3,   yaricap: 1.8 },
   cop:     { hp: 1.6, yaricap: 0.9 },
   poset:   { hp: 3,   yaricap: 1.2 },
+  balcik:  { hp: 2.2, yaricap: 1.3 },
 };
 
 export class Kir {
@@ -143,6 +144,14 @@ export class Kir {
         for (let i = 0; i < 2; i++) {
           const b = objeEkle(new THREE.Mesh(geo.bardak, m('bardak', 0xe8152c, { roughness: 0.35 })), r(-0.8, 0.8), 0.13, r(-0.8, 0.8));
           b.rotation.set(Math.PI / 2, 0, r(0, 6.28));
+        }
+        break;
+      }
+      case 'balcik': { // Pislik Canavarı'nın yeşil, parlak balçığı
+        const l = leke(lekeDoku('balcik', '#3ccf1e', '#a6ff5a', true), 2.8 * olcek, 0.92, true); l.material.emissive = new THREE.Color(0x1a6a00); l.material.emissiveIntensity = 0.5; G.add(l); k.lekeler.push(l);
+        for (let i = 0; i < 5; i++) {
+          const b = objeEkle(new THREE.Mesh(geo.krema, m('balcikTop', 0x4fe82a, { roughness: 0.1, emissive: 0x1d7a05, emissiveIntensity: 0.5 })), r(-0.7, 0.7) * olcek, 0.08, r(-0.7, 0.7) * olcek);
+          b.scale.set(r(0.8, 1.6), r(0.3, 0.6), r(0.8, 1.6)); b.castShadow = false;
         }
         break;
       }

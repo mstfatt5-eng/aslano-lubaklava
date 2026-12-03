@@ -51,6 +51,13 @@
     "ustSinir": 12,
     "bosKalinca": 4
   },
+  "canavar": {
+    "aktif": true,
+    "ilkDk": 4,
+    "aralikDk": 12,
+    "can": 300,
+    "sureSn": 180
+  },
   "partiSuresiSn": 25,
   "kalite": "yuksek"
 }

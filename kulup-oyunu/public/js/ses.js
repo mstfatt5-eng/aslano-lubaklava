@@ -146,6 +146,13 @@ export class Ses {
       o.connect(g); g.connect(this.efektKazanc); o.start(t); o.stop(t + sure);
     };
     switch (tur) {
+      case 'canavar': { // gürleme
+        ton(110, 1.3, 'sawtooth', 0.22, 55); ton(165, 1.1, 'square', 0.08, 70);
+        const f = gurultu(1.3, 500, 'lowpass', 0.7, 4); f.frequency.exponentialRampToValueAtTime(120, t + 1.3); break; }
+      case 'canavarOl': gurultu(1.8, 300, 'lowpass', 1.2); ton(60, 1.4, 'sine', 0.6, 30);
+        [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => this.efektTon(f), 300 + i * 110)); break;
+      case 'tukur': ton(320, 0.3, 'sine', 0.35, 110); gurultu(0.25, 1200, 'bandpass', 0.4, 3); break;
+      case 'vur': ton(200, 0.12, 'square', 0.15, 80); gurultu(0.12, 2500, 'bandpass', 0.35, 2); break;
       case 'splat': gurultu(0.35, 600, 'lowpass', 0.8); ton(180, 0.2, 'sine', 0.5, 60); break;
       case 'su': { const f = gurultu(1.6, 900, 'lowpass', 0.6); f.frequency.exponentialRampToValueAtTime(300, t + 1.6); break; }
       case 'pop': ton(500, 0.12, 'triangle', 0.3, 1400); gurultu(0.1, 3000, 'highpass', 0.2); break;
