@@ -35,8 +35,12 @@ await ses.yukle();
 // ---------- Render ----------
 const tuval = document.getElementById('tuval');
 const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+// Kalite: "yuksek" (yansıma + gölge), "orta" (yansımasız), "dusuk" (yansımasız, gölgesiz, düşük çözünürlük)
+const KALITE = ['yuksek', 'orta', 'dusuk'].includes(ayar.kalite) ? ayar.kalite : 'yuksek';
+const tabanPR = Math.min(devicePixelRatio, KALITE === 'yuksek' ? 1.5 : KALITE === 'orta' ? 1 : 0.8);
+let piksel = tabanPR;
+renderer.setPixelRatio(piksel);
+renderer.shadowMap.enabled = KALITE !== 'dusuk'; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const sahne = new THREE.Scene();
 sahne.background = new THREE.Color(0x05010d);
@@ -405,6 +409,18 @@ function kameraGuncelle(dt, t) {
 // ---------- Ana döngü ----------
 const saat = new THREE.Timer();
 let fpsZaman = 0, fpsSay = 0;
+// Bilgisayar zorlanırsa (uzun süre <40 fps) çözünürlüğü kademeli düşür; test modunda kapalı
+const fpsGecmis = [];
+function otomatikKalite(fps) {
+  if (TEST || document.hidden) return;
+  fpsGecmis.push(fps); if (fpsGecmis.length < 8) return;
+  const ort = fpsGecmis.reduce((a, b) => a + b, 0) / fpsGecmis.length; fpsGecmis.length = 0;
+  if (ort < 40 && piksel > 0.6) {
+    piksel = Math.max(0.6, +(piksel - 0.1).toFixed(2));
+    renderer.setPixelRatio(piksel); besteci.setPixelRatio(piksel); boyutla();
+    console.info('Performans: çözünürlük oranı', piksel);
+  }
+}
 function dongu() {
   saat.update(); const dt = Math.min(0.05, saat.getDelta()), t = saat.getElapsed();
   const simdi = performance.now();
@@ -475,7 +491,7 @@ function dongu() {
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.temizlik(temizlik);
   kameraGuncelle(dt, t);
   besteci.render();
-  fpsSay++; if (t - fpsZaman > 1) { if (TEST) window.__fps = fpsSay / (t - fpsZaman); fpsZaman = t; fpsSay = 0; }
+  fpsSay++; if (t - fpsZaman > 1) { const fps = fpsSay / (t - fpsZaman); if (TEST) window.__fps = fps; fpsZaman = t; fpsSay = 0; otomatikKalite(fps); }
   requestAnimationFrame(dongu);
 }
 // İlk açılışta kulüp hafif dağınık başlasın ki temizlikçinin işi olsun

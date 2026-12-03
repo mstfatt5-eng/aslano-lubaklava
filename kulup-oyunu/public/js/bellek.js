@@ -15,8 +15,10 @@ function malzemeBirak(m) {
 export function serbestBirak(obj) {
   if (!obj) return;
   obj.removeFromParent();
+  const iskelet = new Set();
   obj.traverse(o => {
     if (o.geometry && !o.geometry.userData?.kalici) o.geometry.dispose();
+    if (o.isSkinnedMesh && o.skeleton && !iskelet.has(o.skeleton)) { iskelet.add(o.skeleton); o.skeleton.dispose(); } // kemik dokusu (GPU)
     if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(malzemeBirak);
   });
 }

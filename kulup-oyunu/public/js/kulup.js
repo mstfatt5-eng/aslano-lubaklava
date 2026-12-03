@@ -248,7 +248,7 @@ export class Kulup {
     S.add(new THREE.AmbientLight(0x30204a, 0.6));
     const yon = new THREE.DirectionalLight(0xc8b8ff, 1.1);
     yon.position.set(6, 18, 10); yon.castShadow = true;
-    yon.shadow.mapSize.set(2048, 2048); Object.assign(yon.shadow.camera, { left: -16, right: 16, top: 18, bottom: -18, near: 1, far: 50 });
+    yon.shadow.mapSize.setScalar((this.ayar.kalite || 'yuksek') === 'yuksek' ? 2048 : 1024); Object.assign(yon.shadow.camera, { left: -16, right: 16, top: 18, bottom: -18, near: 1, far: 50 });
     yon.shadow.bias = -0.0005; yon.shadow.camera.updateProjectionMatrix(); S.add(yon);
     this.renkliIsiklar = [];
     const renkler = [0xff2bd6, 0x00e5ff, 0x8a2bff, 0xffb700];
@@ -429,11 +429,12 @@ export class Kulup {
       g.restore();
       g.lineWidth = 12; g.strokeStyle = '#fff'; g.beginPath(); g.arc(250, 230, r, 0, Math.PI * 2); g.stroke();
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillStyle = '#ffe94a'; g.font = '54px Bungee, Arial Black'; g.fillText('GÜNÜN KAHRAMANI', 440, 110);
+      const sigdir = (m, b, aile, w = 550) => { do { g.font = `${b}px ${aile}`; b -= 2; } while (g.measureText(m).width > w && b > 18); };
+      g.fillStyle = '#ffe94a'; sigdir('GÜNÜN KAHRAMANI', 54, 'Bungee, Arial Black'); g.fillText('GÜNÜN KAHRAMANI', 440, 110);
       let ad = '@' + (m.kullanici?.ad || 'biri'); g.font = '72px Bungee, Arial Black';
       while (g.measureText(ad).width > 560 && ad.length > 4) ad = ad.slice(0, -2) + '…';
       g.fillStyle = '#fff'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 25; g.fillText(ad, 440, 215); g.shadowBlur = 0;
-      g.fillStyle = '#00e5ff'; g.font = '46px Bungee, Arial Black'; g.fillText(m.ust || '', 440, 310);
+      g.fillStyle = '#00e5ff'; sigdir(m.ust || '', 46, 'Bungee, Arial Black'); g.fillText(m.ust || '', 440, 310);
       g.fillStyle = '#fff'; g.font = '700 36px Rubik, Arial'; g.fillText(m.alt || '', 440, 370);
     } else if (m.tur === 'parti') {
       for (let k = 0; k < 32; k++) {

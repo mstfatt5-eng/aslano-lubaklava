@@ -60,11 +60,26 @@ Kaydı olmayan cümleler sadece altyazı olarak görünür, oyunu bozmaz.
 | Listede olmayan hediye | Elmas değerine göre konfeti / pasta / içki / kamyon |
 | Sohbete `1`–`5` | Temizlikçi o bölgeye gider: 1 bar, 2 DJ, 3 pist, 4 VİP, 5 kapı |
 | Her 100 beğeni | 10 saniye TURBO (temizlikçi hızlanır) |
+| 1000 beğeni (hedef çubuğu) | Kulüp sihirle temizlenir, DİSKO PARTİSİ başlar, çubuk sıfırlanır |
+| Arka arkaya hediyeler | Ekranda KOMBO x3, x4... sayacı |
+| Günün en iyileri | Dev LED ekranda ara ara en çok elmas atan 3 kişi (fotoğraflı) görünür. Her gün kendiliğinden sıfırlanır |
 | Takip / paylaşım | Teşekkür konuşması |
 | Kimse hediye atmazsa | Kulüp ara ara kendiliğinden kirlenir, temizlikçi "beğenip paylaşın" der |
 
 Bütün bunlar **`ayarlar.json`** içinden değiştirilebilir: hediye isimleri, büyük
-hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi.
+hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedefi
+(`"begeniHedefi"`, kapatmak için `0`).
+
+### Görüntü kalitesi
+
+`ayarlar.json` içindeki `"kalite"` satırı:
+
+- `"yuksek"` — yansıyan zemin, keskin gölgeler (RTX 3050 için önerilen)
+- `"orta"` — yansıma kapalı, daha hafif
+- `"dusuk"` — gölgeler de kapalı, eski bilgisayarlar için
+
+Oyun bilgisayarın zorlandığını fark ederse (uzun süre akıcı değilse) çözünürlüğü
+kendisi biraz düşürür.
 
 ## 6. Sorun giderme
 
@@ -87,3 +102,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi.
 - Başında kimse olmayan, sürekli tekrar eden yayınları TikTok bazen kısıtlayabiliyor.
   Arada bir yayına bakıp sohbete cevap vermen bu riski azaltır.
 - Müzik ve efekt seslerinin hepsi kodla üretiliyor; telif sorunu yok.
+- 3D karakter ve nesne modelleri Kenney (kenney.nl) imzalı, CC0 lisanslı; ticari
+  kullanım serbest. Yazı tipleri (Bungee, Rubik) SIL Open Font License ile ücretsiz;
+  lisans metinleri `public/fontlar` klasöründe.
+- Günün skor tablosu `gunluk-skor.json` dosyasında tutulur; silersen tablo sıfırlanır.
