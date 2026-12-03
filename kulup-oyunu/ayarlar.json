@@ -45,9 +45,11 @@
     "konusmaSesi": 1.0
   },
 
-  "otomatikKirlenme": {
-    "minSn": 35,
-    "maxSn": 75
+  "bostaKirlenme": {
+    "minSn": 10,
+    "maxSn": 20,
+    "ustSinir": 12,
+    "bosKalinca": 4
   },
   "partiSuresiSn": 25,
   "kalite": "yuksek"

@@ -115,7 +115,7 @@ const S = {
   mod: 'normal', partiBitis: 0, sonParti: performance.now(), tepeKir: 0,
   sonHediyeler: [], katilimcilar: [], sonHosgeldin: 0, sonKatilimAkis: 0,
   begeni: 0, hedefBegeni: 0, hedefBekliyor: false, kombo: 0, komboZaman: 0, turboBitis: 0, sonKomut: 0, bostaSure: rnd(ayar.konusma?.bostaKonusmaMinSn ?? 45, ayar.konusma?.bostaKonusmaMaxSn ?? 90),
-  otoKir: rnd(ayar.otomatikKirlenme?.minSn ?? 35, ayar.otomatikKirlenme?.maxSn ?? 75), sarsinti: 0, odak: null,
+  otoKir: 6, sonHediye: 0, sarsinti: 0, odak: null,
 };
 const HEDIYE_SES = { yaprak: 'yaprak', pasta: 'pasta', donut: 'donut', icki: 'icki', robot: 'robot', ekip: 'ekip', konfeti: 'konfeti', kamyon: 'buyuk' };
 
@@ -175,7 +175,8 @@ function yardimDolu() { // çok fazla yardımcı varsa yenisini getirmek yerine 
 const ETKILER = {
   yaprak() {
     ses.efekt('pop');
-    for (let i = 0; i < 3; i++) { const p = kulup.rastgeleBos(BOLGELER.pist); kir.ekle('yaprak', p.x, p.z, { dus: true, gecikme: i * 0.25 }); }
+    // tek yığın değil: kulübün her yerine küçük küçük yaprak + biraz konfeti saçılır
+    for (let i = 0; i < 7; i++) { const p = kulup.rastgeleBos(i < 3 ? BOLGELER.pist : null); kir.ekle(i === 6 ? 'konfeti' : 'yaprak', p.x, p.z, { dus: true, gecikme: i * 0.15, olcek: 0.55 }); }
     for (let i = 0; i < 80; i++) parca.yay(rnd(-5, 5), rnd(6, 9), rnd(-9, 0), rnd(-0.5, 0.5), rnd(-2, 0), rnd(-0.5, 0.5), new THREE.Color(0xff2b55), 3, 2);
   },
   konfeti() {
@@ -270,6 +271,63 @@ const ETKILER = {
   },
 };
 
+// ---------- Boşta kirlenme olayları (hediye yokken) ----------
+const misafirler = [];
+const KULUP = { ad: 'Kulüp' };
+function kirSac(tur, bolge, n, { olcek = 0.7, aralik = 0.2 } = {}) {
+  for (let i = 0; i < n; i++) { const p = kulup.rastgeleBos(bolge); kir.ekle(typeof tur === 'function' ? tur() : tur, p.x, p.z, { dus: true, gecikme: i * aralik, olcek }); }
+}
+const BOSTA_OLAYLAR = {
+  misafir() { // bir müşteri içeri girer, ortalığa çöp atarak dolaşır, çıkar
+    if (misafirler.length >= 2) return BOSTA_OLAYLAR.tavan();
+    const m = isci(sec(KARAKTERLER.filter(k => k !== 'mini_male_e' && k !== 'mini_male_d')), { boy: rnd(1.7, 1.9), aletli: false, baret: null, tank: false });
+    if (!m) return BOSTA_OLAYLAR.tavan();
+    m.kok.position.set(rnd(-1.5, 1.5), 0, 16.5); sahne.add(m.kok);
+    const ajan = new Yuruyen(kulup, m, { hiz: rnd(2.2, 2.8) });
+    const duraklar = [kulup.rastgeleBos(sec([BOLGELER.bar, BOLGELER.pist, BOLGELER.vip, null])), kulup.rastgeleBos(sec([BOLGELER.pist, null]))];
+    const g = { ajan, duraklar, atilacak: 3 + Math.floor(Math.random() * 2), sonraki: rnd(1, 2) };
+    ajan.git(duraklar[0].x, duraklar[0].z); misafirler.push(g);
+    arayuz.akis(KULUP, '🚶 Dağınık müşteri geldi!');
+  },
+  bardak() { // barda bardaklar devrilir
+    const p = kulup.rastgeleBos(BOLGELER.bar);
+    parca.patlama(p.x, 1.2, p.z, new THREE.Color(0x40c0ff), 40, 4); ses.efekt('splat');
+    kir.ekle('icki', p.x, p.z, { olcek: 0.8 }); kirSac('cop', { x: p.x, z: p.z, yaricap: 2.5 }, 2, { olcek: 0.6 });
+    arayuz.akis(KULUP, '🍹 Bar dağıldı!');
+  },
+  balon() { // pistte balon patlar, konfeti saçılır
+    const p = kulup.rastgeleBos(BOLGELER.pist);
+    parca.patlama(p.x, 2.5, p.z, new THREE.Color().setHSL(Math.random(), 1, 0.6), 70, 6, 1.2, 4); ses.efekt('pop');
+    kirSac('konfeti', { x: p.x, z: p.z, yaricap: 3.5 }, 4, { olcek: 0.55, aralik: 0.1 });
+    arayuz.akis(KULUP, '🎈 Balon patladı!');
+  },
+  ruzgar() { // kapıdan rüzgârla çöp uçuşur
+    for (let i = 0; i < 40; i++) parca.yay(rnd(-2, 2), rnd(0.5, 2.5), 15, rnd(-2, 2), rnd(0, 1.5), rnd(-6, -3), new THREE.Color(0xc8b090), 1.5, 1);
+    kirSac('cop', { x: 0, z: 8, yaricap: 5 }, 4, { olcek: 0.6, aralik: 0.25 });
+    arayuz.akis(KULUP, '💨 Rüzgâr çöp getirdi!');
+  },
+  tavan() { // tavandan süs, yaprak ve konfeti dökülür
+    for (let i = 0; i < 70; i++) parca.yay(rnd(-8, 8), rnd(7, 9), rnd(-10, 10), rnd(-0.5, 0.5), rnd(-1.5, 0), rnd(-0.5, 0.5), new THREE.Color().setHSL(Math.random(), 1, 0.6), 3, 1.5);
+    kirSac(() => sec(['yaprak', 'konfeti', 'konfeti']), null, 5, { olcek: 0.5, aralik: 0.15 });
+    ses.efekt('pop'); arayuz.akis(KULUP, '✨ Tavandan süs döküldü!');
+  },
+};
+function bostaOlay() { BOSTA_OLAYLAR[sec(['misafir', 'misafir', 'bardak', 'balon', 'ruzgar', 'tavan'])](); }
+function misafirGuncelle(dt, t) {
+  for (let i = misafirler.length - 1; i >= 0; i--) {
+    const g = misafirler[i], a = g.ajan;
+    a.hareket(dt); a.animasyon(dt, t);
+    if (!g.cikiyor) {
+      g.sonraki -= dt;
+      if (g.sonraki <= 0 && g.atilacak > 0) { g.atilacak--; g.sonraki = rnd(1.2, 2.2); kir.ekle(sec(['cop', 'cop', 'icki', 'konfeti']), a.x + rnd(-0.5, 0.5), a.z + rnd(-0.5, 0.5), { olcek: 0.7 }); ses.efekt('splat'); }
+      if (!a.yolNoktalari.length) {
+        const d = g.duraklar.shift();
+        if (d) a.git(d.x, d.z); else { g.cikiyor = true; a.git(rnd(-1.5, 1.5), 17); }
+      }
+    } else if (a.z > 16.5 || !a.yolNoktalari.length) { karakterSil(a); misafirler.splice(i, 1); }
+  }
+}
+
 // ---------- Hediye işleme ----------
 function hediyeEtkisi(h) {
   const ad = (h.ad || '').toLowerCase().trim();
@@ -284,7 +342,7 @@ function hediyeEtkisi(h) {
 
 function hediyeGeldi(o) {
   const { kullanici, hediye } = o;
-  katilimciEkle(kullanici);
+  katilimciEkle(kullanici); S.sonHediye = performance.now();
   vip?.kutla(kullanici);
   const { etki, buyuk, tanim } = hediyeEtkisi(hediye);
   const adet = Math.min(Math.max(1, hediye.adet || 1), ayar.seriHediyeMaxTekrar ?? 10);
@@ -429,7 +487,7 @@ if (TEST) {
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { vip, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -528,14 +586,16 @@ function dongu() {
   for (let i = animasyonlar.length - 1; i >= 0; i--) if (animasyonlar[i](dt, t)) animasyonlar.splice(i, 1);
   if (kulup.komutHalka.material.opacity > 0 && simdi > (kulup.komutHalka.userData.bitis || 0)) kulup.komutHalka.material.opacity = Math.max(0, kulup.komutHalka.material.opacity - dt * 2);
 
-  // Otomatik kirlenme ve boşta konuşma (yayın hiç durmasın)
-  if (S.mod === 'normal') {
+  // Hediye yokken de kulüp kendiliğinden dağılsın: temizlikçi hiç boş kalmasın
+  misafirGuncelle(dt, t);
+  if (S.mod === 'normal' && !kamyonVar) {
+    const ok = ayar.bostaKirlenme || {}; // eski "otomatikKirlenme" (35-75 sn) bilerek okunmuyor
     S.otoKir -= dt;
+    if (toplam < 0.5) S.otoKir = Math.min(S.otoKir, ok.bosKalinca ?? 4); // her yer temizse hemen yeni olay
     if (S.otoKir <= 0) {
-      S.otoKir = rnd(ayar.otomatikKirlenme?.minSn ?? 35, ayar.otomatikKirlenme?.maxSn ?? 75);
-      const tur = sec(['cop', 'cop', 'icki', 'konfeti', 'yaprak']);
-      const p = kulup.rastgeleBos(sec([null, BOLGELER.bar, BOLGELER.pist, BOLGELER.vip]));
-      kir.ekle(tur, p.x, p.z, { dus: true });
+      const sakin = simdi - S.sonHediye > 30000;
+      S.otoKir = sakin ? rnd(ok.minSn ?? 10, ok.maxSn ?? 20) : rnd(25, 45);
+      if (toplam < (ok.ustSinir ?? 12)) bostaOlay();
     }
   }
   if (ses.sessizlikSn() > S.bostaSure && ses.bosMu()) {
