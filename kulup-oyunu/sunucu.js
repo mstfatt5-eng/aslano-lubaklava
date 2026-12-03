@@ -127,7 +127,8 @@ function skorEkle(k, elmas, test) {
 }
 function skorOlayi() {
   const hepsi = [...Object.values(skor.kisiler), ...Object.values(testSkor)];
-  return { tur: 'skor', liste: hepsi.sort((a, b) => b.elmas - a.elmas).slice(0, 5) };
+  const toplam = hepsi.reduce((a, k) => a + (k.elmas || 0), 0); // kulüp seviyesi bu günlük toplamdan hesaplanır
+  return { tur: 'skor', liste: hepsi.sort((a, b) => b.elmas - a.elmas).slice(0, 5), toplam };
 }
 
 // ---------- Oyun ekranlarına yayın ----------

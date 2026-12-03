@@ -177,3 +177,10 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 | canavar_kacti_01 | Eyvah, canavar kaçtı! Bir dahakine daha çok vurun! |
 | canavar_uyari_01 | Bir şey geliyor... Yer titriyor! Pistin altından bir şey çıkacak! |
 | canavar_uyari_02 | Eyvah, pist köpürmeye başladı! Hazır olun arkadaşlar! |
+
+## Kulüp seviyesi
+
+| Kod | Metin |
+|---|---|
+| seviye_01 | Vay be! Kulüp seviye atladı, bakın yeni süslerimize! |
+| seviye_02 | Hediyeleriniz sayesinde kulüp büyüyor! Teşekkürler arkadaşlar! |

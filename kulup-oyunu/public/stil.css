@@ -99,7 +99,8 @@ body { display: flex; align-items: center; justify-content: center;
 #baslat.goster { display: flex; }
 
 /* Beğeni hedefi */
-#begeni-hedef { position: relative; width: 60cqw; height: 3.4cqw; border-radius: 2cqw; background: rgba(10,0,25,.75);
+#hedefler { display: flex; gap: 1.4cqw; width: 90cqw; justify-content: center; }
+#begeni-hedef { position: relative; width: 46cqw; height: 3.4cqw; border-radius: 2cqw; background: rgba(10,0,25,.75);
   border: .35cqw solid #ff4fa0; overflow: hidden; box-shadow: 0 0 2cqw rgba(255,60,150,.55); }
 #begeni-dolgu { position: absolute; inset: 0; width: 0%; background: linear-gradient(90deg, #ff2b6a, #ff7ad0); transition: width .5s; }
 #begeni-yazi { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2cqw; font-weight: 900;
@@ -140,3 +141,12 @@ body.pencere #sahne { width: min(100vw, calc(100vh * 9 / 16)); }
 #canavar-bar.vuruldu .cb-can { animation: cbSars .18s; }
 @keyframes cbSars { 0%,100% { transform: none; } 30% { transform: translateX(-1cqw); } 70% { transform: translateX(1cqw); } }
 #canavar-bar.kritik .cb-can { border-color: #ff2b4a; box-shadow: 0 0 3cqw rgba(255,40,60,.9); }
+
+/* Kulüp seviyesi */
+#seviye { position: relative; flex: 1; height: 3.4cqw; border-radius: 2cqw; background: rgba(10,0,25,.75);
+  border: .35cqw solid #ffc83a; overflow: hidden; box-shadow: 0 0 2cqw rgba(255,200,60,.5); }
+#seviye-dolgu { position: absolute; inset: 0; width: 0%; background: linear-gradient(90deg, #ff9a00, #ffe14a); transition: width .6s; }
+#seviye-yazi { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.85cqw; font-weight: 900;
+  text-shadow: 0 .25cqw 0 #000, 0 0 1cqw #000; white-space: nowrap; }
+#seviye.atladi { animation: seviyeAtla 1.2s ease-out 3; }
+@keyframes seviyeAtla { 0% { box-shadow: 0 0 1cqw #ffc83a; transform: scale(1); } 30% { box-shadow: 0 0 6cqw #ffe14a; transform: scale(1.08); } 100% { box-shadow: 0 0 2cqw rgba(255,200,60,.5); transform: scale(1); } }

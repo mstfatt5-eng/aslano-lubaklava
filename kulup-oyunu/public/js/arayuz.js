@@ -81,7 +81,7 @@ export class Arayuz {
 
   begeniHedef(n, hedef) {
     $('#begeni-dolgu').style.width = Math.min(100, 100 * n / hedef) + '%';
-    $('#begeni-yazi').textContent = n >= hedef ? '❤️ HEDEF TAMAM → DİSKO PARTİSİ!' : `❤️ ${n} / ${hedef} BEĞENİ → DİSKO PARTİSİ`;
+    $('#begeni-yazi').textContent = n >= hedef ? '❤️ HEDEF TAMAM → PARTİ!' : `❤️ ${n} / ${hedef} BEĞENİ → PARTİ`;
     $('#begeni-hedef').classList.toggle('dolu', n >= hedef);
   }
 
@@ -104,6 +104,15 @@ export class Arayuz {
     el.classList.toggle('kritik', c.oran < 0.25);
     if (this.canavarHp != null && hp < this.canavarHp) { el.classList.remove('vuruldu'); void el.offsetWidth; el.classList.add('vuruldu'); }
     this.canavarHp = hp;
+  }
+
+  seviye(sev, toplam, simdiki, sonraki, atladi) {
+    const el = $('#seviye');
+    if (sonraki) {
+      $('#seviye-dolgu').style.width = Math.min(100, 100 * (toplam - simdiki.esik) / (sonraki.esik - simdiki.esik)) + '%';
+      $('#seviye-yazi').textContent = `⭐ SV ${sev + 1} · ${toplam}/${sonraki.esik}💎 → ${sonraki.ikon}`;
+    } else { $('#seviye-dolgu').style.width = '100%'; $('#seviye-yazi').textContent = `⭐ SEVİYE ${sev + 1} · MAKSİMUM!`; }
+    if (atladi) { el.classList.remove('atladi'); void el.offsetWidth; el.classList.add('atladi'); }
   }
 
   turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }

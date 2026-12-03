@@ -151,6 +151,7 @@ export class Ses {
         const f = gurultu(1.3, 500, 'lowpass', 0.7, 4); f.frequency.exponentialRampToValueAtTime(120, t + 1.3); break; }
       case 'canavarOl': gurultu(1.8, 300, 'lowpass', 1.2); ton(60, 1.4, 'sine', 0.6, 30);
         [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => this.efektTon(f), 300 + i * 110)); break;
+      case 'ates': { const f = gurultu(1.1, 400, 'lowpass', 0.9); f.frequency.exponentialRampToValueAtTime(2500, t + 0.3); break; }
       case 'tukur': ton(320, 0.3, 'sine', 0.35, 110); gurultu(0.25, 1200, 'bandpass', 0.4, 3); break;
       case 'vur': ton(200, 0.12, 'square', 0.15, 80); gurultu(0.12, 2500, 'bandpass', 0.35, 2); break;
       case 'splat': gurultu(0.35, 600, 'lowpass', 0.8); ton(180, 0.2, 'sine', 0.5, 60); break;

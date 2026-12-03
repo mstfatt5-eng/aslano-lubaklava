@@ -370,8 +370,8 @@ export class Kulup {
   }
 
   // ---------- LED ekran ----------
-  ledKahraman(kullanici, ust, alt, sure = 12) {
-    this.ledMod = { tur: 'kahraman', bitis: performance.now() + sure * 1000, kullanici, ust, alt, bas: performance.now() };
+  ledKahraman(kullanici, ust, alt, sure = 12, baslik = 'GÜNÜN KAHRAMANI') {
+    this.ledMod = { tur: 'kahraman', bitis: performance.now() + sure * 1000, kullanici, ust, alt, baslik, bas: performance.now() };
     this.ledFoto = null;
     if (kullanici?.foto) { const im = new Image(); im.onload = () => { if (this.ledMod.kullanici === kullanici) this.ledFoto = im; }; im.src = kullanici.foto; }
   }
@@ -430,7 +430,7 @@ export class Kulup {
       g.lineWidth = 12; g.strokeStyle = '#fff'; g.beginPath(); g.arc(250, 230, r, 0, Math.PI * 2); g.stroke();
       g.textAlign = 'left'; g.textBaseline = 'middle';
       const sigdir = (m, b, aile, w = 550) => { do { g.font = `${b}px ${aile}`; b -= 2; } while (g.measureText(m).width > w && b > 18); };
-      g.fillStyle = '#ffe94a'; sigdir('GÜNÜN KAHRAMANI', 54, 'Bungee, Arial Black'); g.fillText('GÜNÜN KAHRAMANI', 440, 110);
+      g.fillStyle = '#ffe94a'; sigdir(m.baslik || 'GÜNÜN KAHRAMANI', 54, 'Bungee, Arial Black'); g.fillText(m.baslik || 'GÜNÜN KAHRAMANI', 440, 110);
       let ad = '@' + (m.kullanici?.ad || 'biri'); g.font = '72px Bungee, Arial Black';
       while (g.measureText(ad).width > 560 && ad.length > 4) ad = ad.slice(0, -2) + '…';
       g.fillStyle = '#fff'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 25; g.fillText(ad, 440, 215); g.shadowBlur = 0;
