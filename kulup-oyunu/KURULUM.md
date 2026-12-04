@@ -121,6 +121,13 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 
 Test ekranında (TEST.bat) **🦠 Canavarı şimdi çağır**, **💬 VUR yaz** ve **👑 Tahtı kap** düğmeleri var.
 
+### Kamera
+
+Kamera kulübü yakın kadrajda tutar, boşta çok yavaş "nefes alır", temizlikçi büyük bir kirle
+uğraşırken birkaç saniye ona yaklaşır; sarsıntılar yumuşak sallanmadır. İstenirse `ayarlar.json`'a
+`"kamera": { "y": 17.5, "z": 28, "bakis": 12, "aksiyon": true, "yakinlik": 0.82, "yan": 10, "nefes": 1, "sarsinti": 1 }`
+eklenebilir (`aksiyon: false` yaklaşmayı, `nefes: 0` sallanmayı, `sarsinti: 0` sarsıntıyı kapatır).
+
 ### Görüntü kalitesi
 
 `ayarlar.json` içindeki `"kalite"` satırı:

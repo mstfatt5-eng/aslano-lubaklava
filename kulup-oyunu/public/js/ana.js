@@ -879,10 +879,40 @@ addEventListener('pointerdown', () => ses.devam(), { once: true });
 setTimeout(() => ses.konus('acilis', 3, 20), 2500);
 
 // ---------- Kamera ----------
-const KAM = { y: 18, z: 29 };
+// ayar.kamera (isteğe bağlı, yoksa varsayılanlar): { y, z, bakis, aksiyon, yakinlik, yan, nefes, sarsinti }
+const KA = ayar.kamera || {};
+const KAM = {
+  y: KA.y ?? 17.5, z: KA.z ?? 28, bakis: KA.bakis ?? 12,   // normal kadraj: yükseklik, uzaklık, bakış noktasının gerisi
+  aksiyon: KA.aksiyon !== false, yakinlik: KA.yakinlik ?? 0.82, yan: (KA.yan ?? 10) * Math.PI / 180, // büyük kirde yaklaşma
+  nefes: KA.nefes ?? 1, sarsinti: KA.sarsinti ?? 1,              // boşta yavaş "nefes" ve sarsıntı şiddeti çarpanı
+};
+const FOV0 = kamera.fov;
 const kamHedef = new THREE.Vector3(0, 0, 0), kamPoz = new THREE.Vector3(0, KAM.y, KAM.z);
-const kamBak = new THREE.Vector3(0, 0, -11.2), kamIstenen = new THREE.Vector3(), kamBakIstenen = new THREE.Vector3();
-kamera.position.copy(kamPoz); kamera.lookAt(kamHedef);
+const kamBak = new THREE.Vector3(0, 0, -KAM.bakis), kamIstenen = new THREE.Vector3(), kamBakIstenen = new THREE.Vector3();
+kamera.position.copy(kamPoz); kamera.lookAt(kamBak);
+if (window.__oyun) Object.assign(window.__oyun, { kamera, KAM }); // test: kadraj ayarı canlı denenebilir
+const yumusa = x => x * x * (3 - 2 * x);
+// Aksiyon kamerası: temizlikçi büyük bir kirle (hp ≥ 3) uğraşırken yavaşça ona yaklaşır, bitince geri açılır.
+// Tek seferde en çok ~7 sn sürer, sonra 10 sn dinlenir (sürekli yakın kalıp kulübü gizlemesin).
+const aks = { e: 0, son: 0, sure: 0, dinlen: 0, yon: 1 };
+function aksiyonGuncelle(dt) {
+  let ist = false;
+  if (KAM.aksiyon && !S.odak && !S.yakin && !sahneMesgul({ odak: false })) {
+    const k = ana.hedefKir;
+    if (k && k.maxHp >= 3 && k.hp > 0 && !k.silindi && ana.temizliyor) aks.son = 1.2; // kısa kopmalarda titremesin
+    else aks.son -= dt;
+    ist = aks.son > 0 && aks.dinlen <= 0;
+  } else aks.son = 0;
+  if (ist) { aks.sure += dt; if (aks.sure > 7) { aks.dinlen = 10; ist = false; } }
+  else { aks.sure = 0; aks.dinlen = Math.max(0, aks.dinlen - dt); }
+  if (aks.e < 0.01 && ist) aks.yon = ana.x > 1 ? -1 : 1; // yaklaşırken kulübün ortasına doğru dön
+  aks.e = ist ? Math.min(1, aks.e + dt * 0.45) : Math.max(0, aks.e - dt * 0.35);
+  return yumusa(aks.e);
+}
+if (window.__oyun) window.__oyun.aks = aks;
+// Sarsıntı: S.sarsinti "travma" (0-1). Etki travma² ile ölçeklenir; ofsetler farklı frekanslı sinüslerin
+// toplamı (sözde-Perlin) → düşük fps'de de titreme değil yumuşak sallanma. Sönüm üstel.
+const sallan = (t, f, k) => Math.sin(t * f + k) + 0.6 * Math.sin(t * f * 1.73 + k * 2.1) + 0.35 * Math.sin(t * f * 0.57 + k * 3.7);
 function kameraGuncelle(dt, t) {
   let hx = ana.x * 0.25, hz = ana.z * 0.08, uzak = 1;
   if (S.odak) {
@@ -895,6 +925,8 @@ function kameraGuncelle(dt, t) {
   if (S.mod === 'parti' && !mega.calisiyor) { hx = Math.sin(t * 0.3) * 1.5; hz = -1; uzak = 0.92 + Math.sin(t * 0.5) * 0.03; }
   if (S.yakin === 3) { kamera.position.set(1.6, 4.4, -2.3); kamera.lookAt(8.4, 1.6, -2.3); return; }
   if (S.yakin) { const h = S.yakin === 2 && dj ? dj : ana, r = h.kok.rotation.y + 0.5; kamera.position.set(h.x + Math.sin(r) * 5.5, 3.4 + (h.kok.position.y || 0), h.z + Math.cos(r) * 5.5); kamera.lookAt(h.x, 1.1 + (h.kok.position.y || 0), h.z); return; }
+  const e = aksiyonGuncelle(dt);
+  if (e > 0) { hx += (ana.x * 0.6 - hx) * e; hz += (ana.z * 0.5 - hz) * e; uzak += (KAM.yakinlik - uzak) * e; }
   kamHedef.x += (hx - kamHedef.x) * Math.min(1, dt * 1.5);
   kamHedef.z += (hz - kamHedef.z) * Math.min(1, dt * 1.5);
   // Sinematik çekim (ör. VİP locası): kamera belirli bir noktaya süzülür
@@ -904,12 +936,34 @@ function kameraGuncelle(dt, t) {
     const a = yr.a0 + (performance.now() - yr.t0) / 1000 * yr.hiz * TEST_HIZ;
     kamIstenen.set(yr.x + Math.sin(a) * yr.r, yr.h, yr.z + Math.cos(a) * yr.r); kamBakIstenen.set(yr.x, yr.y, yr.z);
   } else if (poz) { kamIstenen.set(poz[0], poz[1], poz[2]); kamBakIstenen.set(poz[3], poz[4], poz[5]); }
-  else { kamIstenen.set(kamHedef.x * 0.5, KAM.y * uzak, kamHedef.z + KAM.z * uzak); kamBakIstenen.set(kamHedef.x, kamHedef.y, kamHedef.z - 11.2); }
+  else {
+    kamBakIstenen.set(kamHedef.x, kamHedef.y, kamHedef.z - KAM.bakis);
+    kamIstenen.set(kamHedef.x * 0.5, KAM.y * uzak, kamHedef.z + KAM.z * uzak);
+    // aksiyonda hafif yanal dönüş: kamera bakış noktası etrafında döner
+    const y = KAM.yan * e * aks.yon;
+    if (y) {
+      const dx = kamIstenen.x - kamBakIstenen.x, dz = kamIstenen.z - kamBakIstenen.z, c = Math.cos(y), s = Math.sin(y);
+      kamIstenen.x = kamBakIstenen.x + dx * c + dz * s; kamIstenen.z = kamBakIstenen.z - dx * s + dz * c;
+    }
+    // "nefes": kamera hiç tamamen durmaz (~1 dk periyotlu çok yavaş dolly + hafif sağa-sola bakış)
+    const n = KAM.nefes * (1 - e);
+    kamIstenen.x += Math.sin(t * 0.11) * 0.6 * n; kamIstenen.y += Math.sin(t * 0.07 + 1) * 0.3 * n; kamIstenen.z += Math.sin(t * 0.083 + 2) * 0.5 * n;
+    kamBakIstenen.x += Math.sin(t * 0.09 + 2) * 0.8 * n;
+  }
   kamPoz.lerp(kamIstenen, Math.min(1, dt * (yr ? 2.2 : poz ? 1.6 : 1.2)));
   kamBak.lerp(kamBakIstenen, Math.min(1, dt * (yr ? 3 : poz ? 2 : 3)));
   kamera.position.copy(kamPoz);
-  if (S.sarsinti > 0) { kamera.position.x += rnd(-1, 1) * S.sarsinti * 0.5; kamera.position.y += rnd(-1, 1) * S.sarsinti * 0.5; S.sarsinti = Math.max(0, S.sarsinti - dt * 1.5); }
+  const tr = S.sarsinti > 0 ? S.sarsinti * S.sarsinti * KAM.sarsinti : 0;
+  if (tr > 0) {
+    kamera.position.x += tr * 0.7 * sallan(t, 13, 0.3);
+    kamera.position.y += tr * 0.55 * sallan(t, 11, 2.1);
+    kamera.position.z += tr * 0.3 * sallan(t, 7, 4.4);
+    S.sarsinti *= Math.exp(-dt * 3.5); if (S.sarsinti < 0.02) S.sarsinti = 0;
+  }
   kamera.lookAt(kamBak);
+  if (tr > 0) kamera.rotateZ(tr * 0.044 * sallan(t, 9, 5.2)); // ±2.5° yuvarlanma
+  const fov = FOV0 + tr * 2.5 * (1 + 0.5 * sallan(t, 6, 1.7)) / 1.5;
+  if (Math.abs(fov - kamera.fov) > 0.01 || (!tr && kamera.fov !== FOV0)) { kamera.fov = fov; kamera.updateProjectionMatrix(); }
 }
 
 // ---------- Ana döngü ----------
