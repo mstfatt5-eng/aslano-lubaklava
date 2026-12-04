@@ -803,7 +803,7 @@ if (TEST) {
     if (e.key === 'i') olay({ tur: 'hediye', ilkHediye: true, kullanici: sahteKisi(), hediye: { ad: 'Rose', elmas: 1, adet: 1 } });
     if (e.key === '9') olay({ tur: 'hediye', kullanici: sahteKisi(), hediye: { ad: 'Universe', elmas: 34999, adet: 1 } });
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
-    if (e.key === 'n') { const k = kir.liste.find(x => !x.dusuyor); if (k) kir.temizle(k, k.hp); } // bir kiri anında temizle (silinme efekti)
+    if (e.key === 'x') { const k = kir.liste.find(x => !x.dusuyor); if (k) kir.temizle(k, k.hp); } // bir kiri anında temizle (silinme efekti)
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
   window.__oyun = { sahneMesgul, mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
