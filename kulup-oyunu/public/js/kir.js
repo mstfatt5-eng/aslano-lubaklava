@@ -47,15 +47,123 @@ for (const g of Object.values(geo)) kalici(g);
 const mat = {};
 const m = (ad, renk, o = {}) => (mat[ad] ||= kalici(new THREE.MeshStandardMaterial({ color: renk, roughness: 0.5, ...o })));
 
+// ---------- Power-wash silinme ----------
+// Leke kenarından içe doğru, gürültülü bir sınırla erir; sınırda parlak ıslak bir şerit olur.
+let ERIME = true, HALKA = true;
+// Paylaşılan, döşenebilir 64x64 değer gürültüsü (3 oktav). Prosedürel hash yerine doku: daha ucuz.
+const gurultuDoku = (() => {
+  const N = 64, veri = new Uint8Array(N * N * 4);
+  const izgara = n => {
+    const a = Float32Array.from({ length: n * n }, Math.random);
+    const yum = t => t * t * (3 - 2 * t);
+    return (x, y) => { // x, y: 0..n (döşenebilir)
+      const x0 = Math.floor(x), y0 = Math.floor(y), fx = yum(x - x0), fy = yum(y - y0);
+      const v = (i, j) => a[((j + n) % n) * n + ((i + n) % n)];
+      const ust = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * fx, alt = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * fx;
+      return ust + (alt - ust) * fy;
+    };
+  };
+  const o1 = izgara(4), o2 = izgara(8), o3 = izgara(16);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N, d = 255 * (0.55 * o1(u * 4, v * 4) + 0.3 * o2(u * 8, v * 8) + 0.15 * o3(u * 16, v * 16));
+    const i = (y * N + x) * 4; veri[i] = veri[i + 1] = veri[i + 2] = d; veri[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(veri, N, N);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return kalici(t);
+})();
+const ESIK_TAM = 9; // erime yok (leke sağlam)
+function erimeYamasi(mt) {
+  const u = mt.userData.u = { uEsik: { value: ESIK_TAM } };
+  mt.onBeforeCompile = sh => {
+    sh.uniforms.uEsik = u.uEsik; sh.uniforms.uGurultu = { value: gurultuDoku };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform float uEsik;\nuniform sampler2D uGurultu;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+	float kirN = texture2D( uGurultu, vMapUv * 1.3 ).r * 0.7 + texture2D( uGurultu, vMapUv * 3.7 + 0.31 ).r * 0.3;
+	float kirV = length( vMapUv - 0.5 ) * 2.0 + kirN * 0.42;
+	if ( kirV > uEsik ) discard;
+	float kirKenar = smoothstep( uEsik - 0.11, uEsik - 0.015, kirV ) * smoothstep( 0.04, 0.3, sampledDiffuseColor.a ) * step( uEsik, 3.0 );`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 0.8, 1.0, 1.0 ) * 1.35, kirKenar * 0.85 );
+	gl_FragColor.a = max( gl_FragColor.a, kirKenar * 0.9 );`);
+  };
+  mt.customProgramCacheKey = () => 'kirErime';
+}
+const esikHesapla = oran => 0.02 + 1.45 * Math.sqrt(oran); // alan ~ oran (karekök): düzgün hızda erir
+
 let katman = 0;
 function leke(doku, boyut, opaklik = 0.95, parlak = false) {
   const mt = new THREE.MeshStandardMaterial({ map: doku, transparent: true, opacity: opaklik, depthWrite: false, roughness: parlak ? 0.05 : 0.8, metalness: parlak ? 0.3 : 0,
     polygonOffset: true, polygonOffsetFactor: -2 - (katman % 20), polygonOffsetUnits: -2 });
+  if (ERIME) erimeYamasi(mt);
   const me = new THREE.Mesh(geo.leke, mt);
   me.rotation.x = -Math.PI / 2; me.rotation.z = Math.random() * Math.PI * 2;
   me.scale.set(boyut, boyut, 1); me.position.y = 0.075 + (katman++ % 20) * 0.001; me.receiveShadow = true;
   me.renderOrder = 1;
   return me;
+}
+
+// Temizlenince yerde genişleyen parıltı halkası + ıslak parlak daire + ✦ ışıltılar (sabit havuz, dispose gerekmez)
+function yildizDoku() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(200,255,255,.9)'); gr.addColorStop(1, 'rgba(120,240,255,0)');
+  g.fillStyle = gr; g.beginPath(); // 4 kollu yıldız
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, r = i % 2 ? 5 : 30; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+  g.fill();
+  return kalici(new THREE.CanvasTexture(c));
+}
+function islakDoku() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,.35)'); gr.addColorStop(0.85, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return kalici(new THREE.CanvasTexture(c));
+}
+class HalkaHavuzu {
+  constructor(sahne, n = 6) {
+    const halkaGeo = kalici(new THREE.RingGeometry(0.86, 1, 48)), diskGeo = kalici(new THREE.CircleGeometry(1, 40));
+    const yDoku = yildizDoku(), iDoku = islakDoku();
+    const ek = { transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false };
+    this.slotlar = Array.from({ length: n }, () => {
+      const halka = new THREE.Mesh(halkaGeo, kalici(new THREE.MeshBasicMaterial({ color: 0xc8fbff, ...ek })));
+      const disk = new THREE.Mesh(diskGeo, kalici(new THREE.MeshBasicMaterial({ map: iDoku, color: 0x5fd8ff, ...ek })));
+      for (const m of [halka, disk]) { m.rotation.x = -Math.PI / 2; m.renderOrder = 2; }
+      halka.position.y = 0.12; disk.position.y = 0.1;
+      const yMat = kalici(new THREE.SpriteMaterial({ map: yDoku, color: 0xe8ffff, ...ek, depthTest: false }));
+      const yildizlar = Array.from({ length: 4 }, () => { const sp = new THREE.Sprite(yMat); sp.renderOrder = 12; return sp; });
+      const kok = new THREE.Group(); kok.add(halka, disk, ...yildizlar); kok.visible = false;
+      kok.traverse(o => o.layers.set(1)); // zemin yansımasında ikinci kez çizilmesin
+      sahne.add(kok);
+      return { kok, halka, disk, yildizlar, yMat, t: -1, r: 1 };
+    });
+  }
+  ac(x, z, r) {
+    let s = this.slotlar.find(s => s.t < 0);
+    if (!s) s = this.slotlar.reduce((a, b) => (b.t > a.t ? b : a)); // hepsi doluysa en eskisini yeniden kullan
+    s.t = 0; s.r = r; s.kok.position.set(x, 0, z); s.kok.visible = true;
+    s.yildizlar.forEach((sp, i) => {
+      const a = (i / 4) * Math.PI * 2 + Math.random() * 1.2, d = r * (0.25 + Math.random() * 0.6);
+      sp.position.set(Math.cos(a) * d, 0.35 + Math.random() * 0.7, Math.sin(a) * d); sp.userData.gec = i * 0.07;
+    });
+  }
+  guncelle(dt) {
+    for (const s of this.slotlar) {
+      if (s.t < 0) continue;
+      const t = (s.t += dt);
+      if (t > 0.8) { s.t = -1; s.kok.visible = false; continue; }
+      const u = Math.min(1, t / 0.5), ec = 1 - Math.pow(1 - u, 3);
+      s.halka.scale.setScalar(0.3 + (s.r * 1.6 - 0.3) * ec); s.halka.material.opacity = 0.8 * (1 - u) * (1 - u);
+      const ud = Math.min(1, t / 0.6); s.disk.scale.setScalar(s.r * (0.9 + 0.25 * ud));
+      s.disk.material.opacity = 0.4 * Math.min(1, t / 0.06) * (1 - ud);
+      s.yMat.opacity = 1; s.yMat.rotation += dt * 4;
+      for (const sp of s.yildizlar) {
+        const k = Math.max(0, Math.min(1, (t - sp.userData.gec) / 0.55));
+        sp.scale.setScalar(0.001 + 0.75 * Math.sin(Math.PI * k)); sp.position.y += dt * 0.9;
+      }
+    }
+  }
+  hepsiniGoster(g) { for (const s of this.slotlar) s.kok.visible = g; }
 }
 
 const TURLER = {
@@ -70,9 +178,23 @@ const TURLER = {
 };
 
 export class Kir {
-  constructor(sahne, kulup) {
+  constructor(sahne, kulup, gorsel = {}) {
     this.sahne = sahne; this.kulup = kulup; this.liste = []; this.dusenler = [];
     this.silinince = null; this.yereDusunce = null;
+    ERIME = gorsel?.kirErime ?? true; HALKA = gorsel?.temizHalka ?? true;
+    this.olenler = []; this.poplar = []; // silinme animasyonu oynayanlar (serbestBirak gecikmeli)
+    this.halka = HALKA ? new HalkaHavuzu(sahne) : null;
+  }
+
+  // Açılışta erime shader'ını ve halka malzemelerini önceden derle (ilk temizlikte takılma olmasın).
+  // Isıtma malzemesi hiç serbest bırakılmaz: sahnede hiç leke kalmasa bile program bellekte kalır.
+  isit(renderer, kamera) {
+    const parcalar = [];
+    if (ERIME) { const l = leke(lekeDoku('pasta', '#f6d6e4', '#ff7aa8'), 1); kalici(l.material); l.position.set(0, 0.07, -4); this.sahne.add(l); parcalar.push(l); }
+    this.halka?.hepsiniGoster(true);
+    try { renderer.compile(this.sahne, kamera); } catch (e) { console.warn('kir ısıtma', e); }
+    this.halka?.hepsiniGoster(false);
+    for (const p of parcalar) p.removeFromParent();
   }
 
   toplam() { let s = 0; for (const k of this.liste) s += Math.max(0, k.hp); return s; }
@@ -206,24 +328,69 @@ export class Kir {
     if (k.hp <= 0) return;
     k.hp -= miktar;
     const oran = Math.max(0, k.hp / k.maxHp);
-    for (const l of k.lekeler) l.material.opacity = 0.9 * oran;
-    const s = 0.25 + 0.75 * oran;
-    for (const o of k.objeler) { o.userData.s0 ||= o.scale.clone(); o.scale.copy(o.userData.s0).multiplyScalar(s); }
+    for (const l of k.lekeler) { const u = l.material.userData.u; if (u) u.uEsik.value = esikHesapla(oran); else l.material.opacity = 0.9 * oran; }
+    const s = ERIME ? 0.55 + 0.45 * oran : 0.25 + 0.75 * oran;
+    for (const o of k.objeler) {
+      if (o.userData.pop != null) continue;
+      o.userData.s0 ||= o.scale.clone();
+      if (ERIME && oran <= (o.userData.popEsik ??= 0.03 + Math.random() * 0.22)) { this.patlat(k, o); continue; } // son %25: tek tek "pop"
+      o.scale.copy(o.userData.s0).multiplyScalar(s);
+    }
     if (k.etiket) k.etiket.material.opacity = 0.35 + 0.65 * oran;
     if (k.hp <= 0) this.sil(k, true);
+  }
+
+  // Obje önce 1.15'e şişer, sonra dönerek zıplar ve 0'a iner (0.35 sn)
+  patlat(k, o) {
+    o.userData.s0 ||= o.scale.clone();
+    o.userData.pop = 0; o.userData.pS = o.scale.clone();
+    this.poplar.push({ k, o });
   }
 
   sil(k, temizlendi = false) {
     if (k.silindi) return;
     k.silindi = true; k.hp = 0;
-    serbestBirak(k.grup);
     this.liste = this.liste.filter(x => x !== k);
-    if (temizlendi && this.silinince) this.silinince(k);
+    if (temizlendi && ERIME) { // görsel silinme biter bitmez serbest bırakılır; oyun mantığı için kir şimdiden yok
+      for (const o of k.objeler) if (o.userData.pop == null) this.patlat(k, o);
+      this.olenler.push({ k, t: 0 });
+    } else this.birak(k);
+    if (temizlendi) { this.halka?.ac(k.x, k.z, k.yaricap); this.silinince?.(k); }
   }
 
-  hepsiniSil() { for (const k of [...this.liste]) this.sil(k); }
+  birak(k) { serbestBirak(k.grup); if (this.poplar.length) this.poplar = this.poplar.filter(p => p.k !== k); }
+
+  hepsiniSil() {
+    for (const k of [...this.liste]) this.sil(k);
+    for (const o of this.olenler) this.birak(o.k); // gecikmeli silinenler de hemen gitsin (sızıntı olmasın)
+    this.olenler.length = 0;
+  }
+
+  silinmeGuncelle(dt) {
+    if (this.poplar.length) {
+      for (const p of this.poplar) {
+        const o = p.o, t = (o.userData.pop += dt);
+        const sc = t < 0.1 ? 1 + 1.5 * t : 1.15 * Math.max(0, 1 - (t - 0.1) / 0.25);
+        o.scale.copy(o.userData.pS).multiplyScalar(Math.max(0.001, sc));
+        o.position.y += dt * (t < 0.1 ? 0.6 : 3.2); o.rotation.y += dt * 12;
+        if (t >= 0.35) { o.visible = false; p.bitti = true; }
+      }
+      this.poplar = this.poplar.filter(p => !p.bitti);
+    }
+    if (this.olenler.length) {
+      for (const d of this.olenler) {
+        d.t += dt;
+        for (const l of d.k.lekeler) { const u = l.material.userData.u; if (u) u.uEsik.value = Math.min(u.uEsik.value, 0.06 - d.t * 0.5); } // son kırıntı da erisin
+        if (d.k.etiket) d.k.etiket.material.opacity = Math.max(0, 0.35 - d.t);
+        if (d.t >= 0.4) { this.birak(d.k); d.bitti = true; }
+      }
+      this.olenler = this.olenler.filter(d => !d.bitti);
+    }
+    this.halka?.guncelle(dt);
+  }
 
   guncelle(dt) {
+    this.silinmeGuncelle(dt);
     for (const d of this.dusenler) {
       if (d.gecikme > 0) { d.gecikme -= dt; d.k.dusuyor = true; if (d.gecikme <= 0) d.k.grup.visible = true; continue; }
       d.k.dusuyor = true;

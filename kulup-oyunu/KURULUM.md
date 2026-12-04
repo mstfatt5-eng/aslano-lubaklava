@@ -115,6 +115,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 | `"sohbetBalonlari"` | `false` yaparsan mesajlar balon olmaz |
 | `"vipCekimMinSn"`, `"vipCekimMaxSn"` | Kamera VİP'e ne sıklıkla gider (90–140 sn) |
 | `"ipuclari"` | Komut şeridinde dönen ipuçlarını kendin yazmak istersen liste |
+| `"gorsel": { "kirErime", "temizHalka" }` | Kir lekesi kenarından parlak ıslak bir sınırla erir, çöpler "pop" edip kaybolur (true); tamamen temizlenince yerde parıltı halkası çıkar (true) |
 
 Test ekranında (TEST.bat) **🦠 Canavarı şimdi çağır** ve **💬 VUR yaz** düğmeleri var.
 
