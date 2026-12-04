@@ -184,6 +184,11 @@ const S = {
   begeni: 0, hedefBegeni: 0, hedefBekliyor: false, kombo: 0, komboZaman: 0, turboBitis: 0, sonKomut: 0, bostaSure: rnd(ayar.konusma?.bostaKonusmaMinSn ?? 45, ayar.konusma?.bostaKonusmaMaxSn ?? 90),
   otoKir: 6, sonHediye: 0, canavarZaman: performance.now() + CAN_AYAR.ilkDk * 60000, sohbetVurus: new Map(), sarsinti: 0, odak: null,
 };
+// Sahnede büyük bir olay var mı? Periyodik etkinlikler (VİP çekimi, tema, kesinti, yeni olaylar) bu varken bekler.
+// odak:false → kısa kamera odaklarını (donut, içki vb.) yok say.
+function sahneMesgul({ odak = true } = {}) {
+  return !!(canavar.aktif || kamyonVar || S.mod === 'parti' || mega.calisiyor || S.karanlik || (odak && S.odak));
+}
 const HEDIYE_SES = { yaprak: 'yaprak', pasta: 'pasta', donut: 'donut', icki: 'icki', robot: 'robot', ekip: 'ekip', konfeti: 'konfeti', kamyon: 'buyuk' };
 
 function katilimciEkle(k) {
@@ -466,6 +471,7 @@ function canavaraAt(kullanici, hasar, boy = 1) { // aşağıdan canavara uçan p
 function canavarBitti(sonuc, avcilar) {
   avcilar = avcilar.filter(a => a.kullanici?.id !== '__temizlikci');
   S.canavarZaman = performance.now() + CAN_AYAR.aralikDk * 60000;
+  S.sohbetVurus.clear(); // VUR yazanların kaydı bir sonraki canavara taşınmasın
   if (sonuc === 'yenildi') {
     const ilk = avcilar[0];
     if (ilk) kulup.ledKahraman(ilk.kullanici, 'CANAVAR AVCISI!', `${Math.round(ilk.hasar)} hasar verdi`, 12, '🏆 CANAVARI YENDİ');
@@ -491,7 +497,7 @@ const fenerHuzme = (() => { // karanlıkta görünen ışık konisi
   m.position.set(0, 1.6, 0.25); m.visible = false; anaModel.kok.add(m); return m;
 })();
 function elektrikKes() {
-  if (S.karanlik || S.mod !== 'normal' || canavar.aktif || mega.calisiyor) return;
+  if (S.mod !== 'normal' || sahneMesgul({ odak: false })) return;
   S.karanlik = { t: 0, sure: 8 };
   ses.efekt('gurultu'); tepki('😱', 2, true);
   arayuz.akis({ ad: '⚡' }, '⚡ Elektrikler kesildi!');
@@ -755,7 +761,7 @@ if (TEST) {
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { sahneMesgul, mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -867,7 +873,7 @@ function dongu() {
   if (kulup.komutHalka.material.opacity > 0 && simdi > (kulup.komutHalka.userData.bitis || 0)) kulup.komutHalka.material.opacity = Math.max(0, kulup.komutHalka.material.opacity - dt * 2);
 
   // Pislik Canavarı zamanlayıcısı
-  if (CAN_AYAR.aktif && !canavar.aktif && S.mod === 'normal' && !kamyonVar) {
+  if (CAN_AYAR.aktif && S.mod === 'normal' && !sahneMesgul({ odak: false })) {
     const kalan = S.canavarZaman - simdi;
     if (kalan < 12000 && !S.canavarUyari) { // gelmeden önce uyarı: pist köpürür, yer titrer
       S.canavarUyari = true;
@@ -893,7 +899,7 @@ function dongu() {
   if (S.vipCekim <= 0) {
     S.vipCekim = rnd(ayar.vipCekimMinSn ?? 90, ayar.vipCekimMaxSn ?? 140);
     const dolu = vip.koltuklar.filter(k => k.kisi && k.kisi.durum === 'oturuyor');
-    if (dolu.length && S.mod === 'normal' && !canavar.aktif && !kamyonVar && !S.odak) {
+    if (dolu.length && S.mod === 'normal' && !sahneMesgul()) {
       S.odak = { poz: [-7, 5.5, -2.3, 8.4, 2.2, -2.3], bitis: performance.now() + 5500 };
       arayuz.hediyeAfis(dolu[0].kisi, '👑 VİP LOCA', 'Günün en çok hediye atan 3 kişisi burada oturur!');
       for (const k of dolu) vip.kutla(k.kisi);
@@ -901,7 +907,7 @@ function dongu() {
   }
   // Işık teması belirli aralıklarla değişir (parti/canavar sırasında bekler)
   S.temaSayac = (S.temaSayac ?? (ayar.temaDegisimDk ?? 15) * 60) - dt;
-  if (S.temaSayac <= 0 && S.mod === 'normal' && !canavar.aktif && !S.odak) {
+  if (S.temaSayac <= 0 && S.mod === 'normal' && !sahneMesgul()) {
     S.temaSayac = (ayar.temaDegisimDk ?? 15) * 60;
     const th = kulup.temaDegistir(kulup.temaNo + 1);
     arayuz.hediyeAfis({ ad: th.ikon }, `${th.ikon} YENİ ATMOSFER`, th.ad);
@@ -911,7 +917,7 @@ function dongu() {
     S.ruhSayac = (S.ruhSayac ?? 15) - dt;
     if (S.ruhSayac <= 0) { S.ruhSayac = rnd(14, 24); if (temizlik < 35) tepki(sec(['😰', '😫', '🥵'])); else if (temizlik > 97) tepki(sec(['😌', '✨', '😎'])); }
   }
-  if (S.mod === 'normal' && !kamyonVar && !canavar.aktif) {
+  if (S.mod === 'normal' && !sahneMesgul({ odak: false })) {
     const ok = ayar.bostaKirlenme || {}; // eski "otomatikKirlenme" (35-75 sn) bilerek okunmuyor
     S.otoKir -= dt;
     if (toplam < 0.5) S.otoKir = Math.min(S.otoKir, ok.bosKalinca ?? 4); // her yer temizse hemen yeni olay
