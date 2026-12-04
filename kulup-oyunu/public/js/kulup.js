@@ -1,6 +1,7 @@
 // 3D gece kulübü sahnesi + yol bulma ızgarası + dev LED ekran
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { Tavan, Hazer } from './atmosfer.js';
 
 const tmpTemaRenk = new THREE.Color();
 export const ODA = { xMin: -10, xMax: 10, zMin: -14, zMax: 14, disZ: 22, kapiX: 3.2 };
@@ -54,6 +55,11 @@ export class Kulup {
 
   kur() {
     const S = this.sahne;
+    // ayar.gorsel.tavan / hazer: tavan katmanı (kiriş, ampul zincirleri, süsler) ve hazer atmosferi (hüzme, toz, yer sisi)
+    const GOR = this.ayar.gorsel || {}, dusuk = this.ayar.kalite === 'dusuk';
+    this.hazer = GOR.hazer === false ? null : new Hazer(S, this, {
+      yogunluk: GOR.hazerYogunluk ?? 1, toz: GOR.toz ?? (dusuk ? 100 : 300), yerSisi: GOR.yerSisi ?? !dusuk,
+    });
     const std = (renk, o = {}) => new THREE.MeshStandardMaterial({ color: renk, roughness: 0.6, metalness: 0.1, ...o });
     const kutu = (w, h, d, mat, x, y, z, golge = true) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z);
@@ -248,7 +254,7 @@ export class Kulup {
     // Duman/sis: yerde süzülen yumuşak bulutlar
     const dumanDoku = kanvasDoku(128, 128, (g) => { for (let k = 0; k < 14; k++) { const x = 30 + Math.random() * 68, y = 30 + Math.random() * 68, r = 18 + Math.random() * 30; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } });
     this.dumanlar = [];
-    for (let k = 0; k < 14; k++) {
+    for (let k = 0; k < (this.hazer?.sisler.length ? 0 : 14); k++) { // hazer yer sisi varsa sprite duman yerine o kullanılır
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dumanDoku, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xb070ff }));
       const b = 4 + Math.random() * 3; sp.scale.set(b, b * 0.55, 1);
       sp.position.set(-6 + Math.random() * 12, 0.7 + Math.random() * 0.8, -11 + Math.random() * 14); sp.renderOrder = 5; S.add(sp);
@@ -287,13 +293,15 @@ export class Kulup {
     kafaPoz.forEach(([x, z], k) => {
       const piv = new THREE.Group(); piv.position.set(x, 6.4, z); S.add(piv);
       const renk = renkler[k % 4];
-      const mat = new THREE.MeshBasicMaterial({ color: renk, map: huzmeDoku, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+      const mat = this.hazer ? this.hazer.huzmeMalzeme(renk) : new THREE.MeshBasicMaterial({ color: renk, map: huzmeDoku, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
       const koni = new THREE.Mesh(huzmeGeo, mat); piv.add(koni);
       const kafa = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), std(0x111111, { metalness: 0.8 })); piv.add(kafa);
-      this.huzmeler.push({ piv, mat, faz: k * 1.3, renk: new THREE.Color(renk), k: k % 4 });
+      // arka kafalar LED ekranın önünden geçer: hazerde biraz daha soluk (ekran okunsun)
+      this.huzmeler.push({ piv, mat, faz: k * 1.3, renk: new THREE.Color(renk), k: k % 4, carpan: k < 2 ? 0.55 : 1 });
     });
-    // Tavan kirişi (truss)
-    for (const z of [-12.3]) kutu(18, 0.25, 0.25, std(0x2a2a33, { metalness: 0.9, roughness: 0.4 }), 0, 6.55, z, false);
+    // Tavan: kafes kirişler + ampul zincirleri + asılı süsler (kapalıysa eski tek kiriş)
+    this.tavan = GOR.tavan === false ? null : new Tavan(S, this);
+    if (!this.tavan) for (const z of [-12.3]) kutu(18, 0.25, 0.25, std(0x2a2a33, { metalness: 0.9, roughness: 0.4 }), 0, 6.55, z, false);
 
     // Pist bölgesi zemin halkası (izleyici komutu göstergesi)
     this.komutHalka = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.65, 48), new THREE.MeshBasicMaterial({ color: 0x00e5ff, toneMapped: false, transparent: true, opacity: 0, depthWrite: false }));
@@ -500,9 +508,11 @@ export class Kulup {
     for (const h of this.huzmeler) {
       h.piv.rotation.x = Math.sin(t * hiz + h.faz) * 0.55;
       h.piv.rotation.z = Math.cos(t * hiz * 0.8 + h.faz) * 0.55;
-      h.mat.opacity = (parti ? 0.2 : 0.08) + vurus * 0.04;
+      h.mat.opacity = this.hazer ? this.hazer.opak(parti, vurus) : (parti ? 0.2 : 0.08) + vurus * 0.04;
       if (parti) h.mat.color.setHSL((t * 0.2 + h.faz * 0.1) % 1, 1, 0.55); else h.mat.color.copy(this.temaRenk[h.k ?? 0]);
     }
+    this.hazer?.guncelle(t, dt, vurus, parti, this.durum, this.huzmeler, this.temaRenk, this.temaHue);
+    this.tavan?.guncelle(t, dt, vurus, parti, this.durum, this.temaRenk);
     this.diskoTopu.rotation.y = t * 0.6;
     this.diskoIsik.intensity = parti ? 10 + vurus * 6 : 0;
     this.djNeon.material.color.setHSL((t * 0.15) % 1, 1, 0.55);

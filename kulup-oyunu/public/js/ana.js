@@ -199,6 +199,7 @@ const S = {
   begeni: 0, hedefBegeni: 0, hedefBekliyor: false, kombo: 0, komboZaman: 0, turboBitis: 0, sonKomut: 0, bostaSure: rnd(ayar.konusma?.bostaKonusmaMinSn ?? 45, ayar.konusma?.bostaKonusmaMaxSn ?? 90),
   otoKir: 6, sonHediye: 0, canavarZaman: performance.now() + CAN_AYAR.ilkDk * 60000, sohbetVurus: new Map(), sarsinti: 0, odak: null,
 };
+kulup.durum = S; // tavan süsleri sarsıntıyla sallanır, elektrik kesintisinde ampuller/hüzmeler söner
 // Sahnede büyük bir olay var mı? Periyodik etkinlikler (VİP çekimi, tema, kesinti, yeni olaylar) bu varken bekler.
 // odak:false → kısa kamera odaklarını (donut, içki vb.) yok say.
 function sahneMesgul({ odak = true } = {}) {

@@ -122,6 +122,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 | `"ipuclari"` | Komut şeridinde dönen ipuçlarını kendin yazmak istersen liste |
 | `"gorsel": { "kirErime", "temizHalka" }` | Kir lekesi kenarından parlak ıslak bir sınırla erir, çöpler "pop" edip kaybolur (true); tamamen temizlenince yerde parıltı halkası çıkar (true) |
 | `"gorsel": { "ucanIkon", "vurus", "vurusFlas" }` | Hediye gelince üstteki ilgili hediye kartı zıplar, ikonu sahnede kirin düştüğü yere uçar (true); hediye vuruşu: çok kısa kare donması, ekran kenarında hediye renginde yumuşak parlama (saniyede en fazla 2), kirin düştüğü yerde şok halkası, hafif kamera/ışıma darbesi (true); parlama yoğunluğu 0–1 (1, `0` = parlama yok) |
+| `"gorsel": { "tavan", "hazer", "hazerYogunluk", "toz", "yerSisi" }` | Tavan katmanı: kafes kirişler, sarkan ampul zincirleri (vuruşla nabız, partide koşan ışık, tema renkleri), asılı neon süsler ve folyo balonlar (sarsıntıda sallanır) (true). Hazer: görünür yumuşak hüzmeler + yerde ışık lekeleri, havada toz zerreleri, yer sisi (true); hüzme/sis yoğunluk çarpanı (1); toz zerresi sayısı (300, kalite "dusuk"ta 100); yer sisi (true, "dusuk"ta kapalı). Elektrik kesintisinde ampuller ve hüzmeler söner |
 
 Test ekranında (TEST.bat) **🦠 Canavarı şimdi çağır**, **💬 VUR yaz**, **👑 Tahtı kap** ve **🕵️ Müfettişi şimdi çağır** düğmeleri var.
 
