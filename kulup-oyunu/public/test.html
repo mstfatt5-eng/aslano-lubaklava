@@ -44,6 +44,10 @@
 <h2>İlk hediye</h2>
 <button id="ilk">🎉 Yeni destekçinin ilk hediyesi (Gül)</button>
 
+<h2>Kulübün Patronu</h2>
+<button id="patron">👑 Tahtı kap (yeni kişi; hediye her basışta 1.5 kat büyür)</button>
+<button data-h="Rose|1">🌹 Küçük hediye (tahtı kapamaz)</button>
+
 <h2>Demo modu</h2>
 <button id="demo">▶ Demo modunu başlat (rastgele olaylar)</button>
 
@@ -71,6 +75,10 @@ document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => gonder({ tu
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => gonder({ tur: 'sohbet', kullanici: kisi(), mesaj: b.dataset.k }));
 
 document.getElementById('ilk').onclick = () => { const ad = 'Yeni' + Math.floor(Math.random() * 1e6); gonder({ tur: 'hediye', kullanici: { id: ad, ad, foto: null }, hediye: { ad: 'Rose', elmas: 1, adet: 1 } }); };
+
+// Patron: her basışta farklı biri, öncekinden büyük tek hediyeyle tahtı kapar
+let patronElmas = 50;
+document.getElementById('patron').onclick = () => { const ad = 'Patron' + Math.floor(Math.random() * 1000); patronElmas = Math.round(patronElmas * 1.5); gonder({ tur: 'hediye', kullanici: { id: ad, ad, foto: null }, hediye: { ad: 'Taç', elmas: patronElmas, adet: 1 } }); };
 
 let demo = null;
 document.getElementById('demo').onclick = e => {

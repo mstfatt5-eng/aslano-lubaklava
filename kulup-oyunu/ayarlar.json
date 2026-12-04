@@ -66,6 +66,12 @@
     "dakikadaLed": 3,
     "maksKayit": 100000
   },
+  "patron": {
+    "aktif": true,
+    "erimeDkBasina": 0.1,
+    "minElmas": 5,
+    "kameraSn": 3
+  },
   "siradaki": {
     "aktif": true,
     "degisimSn": 6

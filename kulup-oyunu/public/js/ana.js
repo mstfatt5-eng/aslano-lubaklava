@@ -18,6 +18,7 @@ import { Canavar } from './canavar.js';
 import { Mudavimler } from './musteri.js';
 import { MegaGosteri } from './gosteri.js';
 import { KulupSeviye, SEVIYELER, seviyeHesapla } from './seviye.js';
+import { Taht, TAHT, patronFiyat } from './patron.js';
 
 const URL_P = new URLSearchParams(location.search);
 const TEST = URL_P.has('test');
@@ -121,6 +122,9 @@ function karakterSil(ajan) {
 const vip = new VipAlan(sahne, kulup, { karakterSil, parca });
 // Bar müdavimleri (izleyici mesajları üstlerinde balon olur)
 const mudavim = new Mudavimler(sahne, kulup, { karakterSil, sayi: ayar.mudavimSayisi ?? 3 });
+// Kulübün Patronu (taht): tek seferde en büyük hediyeyi atan tahta oturur
+const PATRON = { aktif: true, erimeDkBasina: 0.1, minElmas: 5, kameraSn: 3, ...(ayar.patron || {}) };
+const taht = PATRON.aktif ? new Taht(sahne, kulup, { karakterSil, parca, ayar: PATRON }) : null;
 
 // Kulüp seviyesi (günün toplam elmasıyla yükselen kalıcı süslemeler)
 const seviye = new KulupSeviye(sahne, kulup, parca);
@@ -161,6 +165,7 @@ const mega = new MegaGosteri({
   bitti: () => { if (S.mod !== 'parti' && performance.now() > (S.cilginBitis || 0)) ses.setParti(false); },
 });
 setTimeout(() => mega.isit(), 2500);
+if (taht) setTimeout(() => taht.isit(renderer, kamera), 2000);
 
 // Temizlikçi de kir kalmayınca canavara su sıkar (birikince "-3 Temizlikçi" yazar)
 let temizlikciBirikim = 0;
@@ -581,6 +586,7 @@ function hediyeGeldi(o) {
   const megaMi = ayar.megaGosteri !== false && toplamElmas >= (ayar.megaHediyeMinElmas ?? 1000);
   if (!megaMi) arayuz.hediyeAfis(kullanici, `${ad} → ${ikon} ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`, aciklama);
   if (megaMi) mega.baslat(kullanici, hediye.ad || 'Hediye', toplamElmas);
+  const patronOldu = taht ? patronDene(o, kullanici, toplamElmas) : false; // tahta oturan aynı anda kurye olarak koşmasın
   if (ilk && !megaMi) ilkHediyeKutla(kullanici, buyuk); // mega gösteriye denk gelirse sadece mega
   if (buyuk && !megaMi) { mudavim.tezahurat(); kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
 
@@ -594,7 +600,7 @@ function hediyeGeldi(o) {
   const cilginCarpan = performance.now() < (S.cilginBitis || 0) && etki !== 'kamyon' ? 2 : 1;
   const tekrar = Math.min(12, ((etki === 'robot' || etki === 'ekip' || etki === 'kamyon') ? Math.min(adet, 3) : adet) * cilginCarpan);
   const gecikme = megaMi ? 14000 : buyuk && S.odak?.led ? 2800 : 0;
-  if (!buyuk && !megaMi && kuryeGonder(kullanici, etki, tekrar)) { hediyeSonu(buyuk, etki); return; }
+  if (!buyuk && !megaMi && !patronOldu && kuryeGonder(kullanici, etki, tekrar)) { hediyeSonu(buyuk, etki); return; }
   for (let i = 0; i < tekrar; i++) setTimeout(() => { kirSahibi = ['robot', 'ekip', 'kamyon'].includes(etki) ? null : { kullanici, bitis: performance.now() + 2600 }; ETKILER[etki]?.(kullanici); }, gecikme + i * (etki === 'kamyon' ? 11000 : 650));
 
   hediyeSonu(buyuk, etki);
@@ -612,9 +618,59 @@ function siradakiGuncelle(simdi) {
   if (hedef > 0 && !S.hedefBekliyor) liste.push({ ikon: '🪩', ad: 'PARTİYE', deger: `${Math.max(0, hedef - S.hedefBegeni)} ❤️` });
   const sonraki = SEVIYELER[seviye.seviye + 1];
   if (sonraki && S.seviyeToplam != null) liste.push({ ikon: '⭐', ad: `SEVİYE ${seviye.seviye + 2} İÇİN`, deger: `${Math.max(1, sonraki.esik - S.seviyeToplam)} 💎` });
+  if (taht) liste.push({ ikon: '👑', ad: S.patron ? 'TAHTI KAP' : 'TAHT BOŞ', deger: `${patronFiyat(S.patron, PATRON)}+ 💎` });
   if (!liste.length) return arayuz.siradaki(null);
   const acil = liste.find(x => x.acil); // canavar son 30 sn: sabit kalır, yanıp söner
   arayuz.siradaki(acil || liste[Math.floor(simdi / (SIRA.degisimSn * 1000)) % liste.length]);
+}
+
+// ---------- Kulübün Patronu: daha büyük tek hediye atan tahtı kapar (değer zamanla erir) ----------
+// Karar sunucuda verilir ve kaydedilir (sayfa yenilenince patron kaybolmaz, gün değişince sıfırlanır);
+// sunucudan geçmeyen olaylarda (klavye testi) aynı kural burada uygulanır.
+S.patron = null; S.patronBekle = null;
+const bugunTR = () => new Date().toLocaleDateString('tr-TR');
+function patronDene(o, kullanici, deger) {
+  let yeni = null;
+  if ('patronYeni' in o) { if (o.patronYeni) yeni = o.patron; }
+  else if (kullanici?.ad && deger >= patronFiyat(S.patron, PATRON)) yeni = { id: kullanici.id || kullanici.ad, ad: kullanici.ad, foto: kullanici.foto || null, deger, zaman: Date.now(), gun: bugunTR(), yerel: true };
+  if (!yeni) return false;
+  const ayni = S.patron && String(S.patron.id) === String(yeni.id);
+  S.patron = yeni;
+  if (ayni && !S.patronBekle) { taht.kutla(); arayuz.akis(kullanici, `👑 ${yeni.ad} tahtını sağlamlaştırdı (${deger} 💎)`); return true; }
+  // Mega gösteri, kamyon vb. kamera odağı bitsin, sonra tören (en geç 30 sn bekler, sonra sessiz oturur)
+  S.patronBekle = { p: yeni, son: performance.now() + 30000 };
+  return true;
+}
+function patronIsle(simdi) {
+  const b = S.patronBekle;
+  if (b) {
+    const gec = simdi > b.son;
+    if (gec || (!mega.calisiyor && !S.karanlik && !S.odak)) { S.patronBekle = null; patronToreni(b.p, !gec); }
+  }
+  if (simdi - (S.patronPlakaZaman || 0) > 1000) {
+    S.patronPlakaZaman = simdi;
+    if (S.patron?.gun && S.patron.gun !== bugunTR()) { S.patron = null; taht.indir(false); } // gün değişti: taht boşalır
+    taht.plakaYaz(patronFiyat(S.patron, PATRON), !S.patron);
+  }
+}
+function patronToreni(p, gosterisli) {
+  const eski = taht.oturan?.kisi;
+  taht.oturt(p, true);
+  arayuz.akis(p, eski ? `👑 ${p.ad} tahtı kaptı! ${eski.ad} düştü!` : `👑 ${p.ad} kulübün patronu oldu!`);
+  if (!gosterisli) return; // kamera meşgulken sessizce oturur
+  if (S.mod === 'normal' && !canavar.aktif && !kamyonVar) {
+    const d = 11; // tahtın önünden kısa yakın çekim (dikey ekran dar; taht ekranın alt yarısında kalsın: üstte arayüz var)
+    S.odak = { poz: [TAHT.x + Math.sin(TAHT.ry) * d, 5.6, TAHT.z + Math.cos(TAHT.ry) * d, TAHT.x, 2.4, TAHT.z], bitis: performance.now() + (PATRON.kameraSn ?? 3) * 1000 };
+  }
+  ses.efekt('korna'); setTimeout(() => ses.efekt('yardim'), 400);
+  tepki(eski ? sec(['😲', '🫢', '🫡']) : '🫡', 2.5, true); mudavim.tezahurat();
+  ses.konus('patron', 5, 8);
+}
+function patronYukle(p) { // sunucudan (bağlanınca): mevcut patron törensiz oturur
+  if (p && p.gun && p.gun !== bugunTR()) p = null;
+  if (!p && S.patron?.yerel) return; // klavye testiyle oturan patronu sunucunun boş cevabı silmesin
+  S.patron = p || null;
+  if (p) taht.oturt(p, false); else taht.indir(false);
 }
 
 // ---------- İlk hediye karşılaması: hayatında ilk kez hediye atan "YENİ DESTEKÇİ" ----------
@@ -765,6 +821,7 @@ function olay(o) {
     case 'sohbet': sohbet(o); break;
     case 'begeni': begeni(o); break;
     case 'canavar': if (o.test) canavarBaslat(); break;
+    case 'patron': if (taht) patronYukle(o.patron); break;
     case 'skor': kulup.skorAyarla(o.liste || []); vip?.guncelle(o.liste || []); if (o.toplam != null) seviyeGuncelle(o.toplam); break;
     case 'takip': havaiFisek(2); tepki('❤️'); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `➕ ${o.kullanici?.ad} takip etti`); ses.konus('takip', 3, 6); ses.efekt('ding'); break;
     case 'paylasim': havaiFisek(3); tepki('🥳'); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `🔁 ${o.kullanici?.ad} paylaştı`); ses.konus('paylas', 3, 6); break;
@@ -804,9 +861,13 @@ if (TEST) {
     if (e.key === '9') olay({ tur: 'hediye', kullanici: sahteKisi(), hediye: { ad: 'Universe', elmas: 34999, adet: 1 } });
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'x') { const k = kir.liste.find(x => !x.dusuyor); if (k) kir.temizle(k, k.hp); } // bir kiri anında temizle (silinme efekti)
+    if (e.key === 'o' && taht) { // patron testi: tahtı kapacak kadar büyük tek hediye (mevcut patrondan farklı biri)
+      let k; do k = sahteKisi(); while (S.patron && k.id === S.patron.id);
+      olay({ tur: 'hediye', kullanici: k, hediye: { ad: 'Taç', elmas: patronFiyat(S.patron, PATRON), adet: 1 } });
+    }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { sahneMesgul, mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { taht, patronFiyat: () => patronFiyat(S.patron, PATRON), sahneMesgul, mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -934,6 +995,7 @@ function dongu() {
   if (S.ilkKuyruk.length) ilkKuyrukIsle(simdi);
   if (simdi - (S.siradakiZaman || 0) > 1000) { S.siradakiZaman = simdi; siradakiGuncelle(simdi); }
   canavar.kare(dt, t, ana); mega.kare(dt, t);
+  if (taht) { taht.kare(dt, t); patronIsle(simdi); }
   seviye.kare(dt, t, vurus, S.mod === 'parti' || simdi < (S.cilginBitis || 0)); mudavim.kare(dt, t);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);
 

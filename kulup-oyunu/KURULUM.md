@@ -78,6 +78,7 @@ Kaydı olmayan cümleler sadece altyazı olarak görünür, oyunu bozmaz.
 | 👑 VİP loca | Günün en çok elmas atan 3 kişisi kendi karakteriyle VİP koltuklarına oturur. Kamera ara ara locaya yaklaşır |
 | ⭐ Kulüp seviyesi | Günün toplam elması kulübü seviye atlatır (50 / 150 / 400 / 1000 / 2500 / 6000 💎): lazer şov, altın disko topu, konfeti topları, neon direkler, ateş makineleri, havai fişek tavanı. Seviye atlatanın fotoğrafı LED ekranda çıkar |
 | 🎉 İlk hediye | Hayatında **ilk kez** hediye atan kişi "YENİ DESTEKÇİ" olarak LED ekrana çıkar, müdavimler alkışlar, havai fişek atılır. Kim hediye attı `destekciler.json` dosyasında tutulur (silersen herkes yeniden "ilk" sayılır) |
+| 👑 Kulübün Patronu | Sağ arka köşede altın bir taht var. **Tek seferde** en büyük hediyeyi atan kendi karakteriyle tahta oturur (başında taç). Tahtın önündeki etiket ve soldaki şerit patronu indirmek için gereken elması gösterir; patronun değeri dakikada %10 erir, ondan büyük tek hediye atan tahtı kapar, eski patron yere düşüp kapıdan çıkar. Patron `gunluk-skor.json`'da saklanır: oyun sayfası yenilense de kalır, gün değişince taht boşalır |
 | 🔥 Çılgın Dakika | 20 saniyede 8 hediye gelirse 60 saniye boyunca her hediye **2 kat** etki yapar, ışıklar çıldırır |
 
 ### Etkinlikler
@@ -110,6 +111,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 | `"elektrikKesintisi"` | `false` yaparsan kesinti olmaz |
 | `"kuryeMaks"` | Aynı anda en fazla kaç kurye (3) |
 | `"ilkHediye": { "aktif", "ledSn", "dakikadaLed", "maksKayit" }` | İlk hediye karşılaması açık mı (true), LED'de kaç sn (7), dakikada en fazla kaç LED karşılaması (3, fazlası sadece yazı), kaç kişi hatırlansın (100000) |
+| `"patron": { "aktif", "erimeDkBasina", "minElmas", "kameraSn" }` | Taht açık mı (true), patronun değeri dakikada ne kadar erir (0.1 = %10), boş tahta oturmak için en az kaç elmas (5), tahtı kapınca kamera kaç sn tahta yaklaşır (3) |
 | `"siradaki": { "aktif", "degisimSn" }` | Sıradaki olay şeridi açık mı (true), kaç saniyede bir sonraki bilgiye geçer (6) |
 | `"mudavimSayisi"` | Barda oturan müşteri sayısı (3) |
 | `"sohbetBalonlari"` | `false` yaparsan mesajlar balon olmaz |
@@ -117,7 +119,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 | `"ipuclari"` | Komut şeridinde dönen ipuçlarını kendin yazmak istersen liste |
 | `"gorsel": { "kirErime", "temizHalka" }` | Kir lekesi kenarından parlak ıslak bir sınırla erir, çöpler "pop" edip kaybolur (true); tamamen temizlenince yerde parıltı halkası çıkar (true) |
 
-Test ekranında (TEST.bat) **🦠 Canavarı şimdi çağır** ve **💬 VUR yaz** düğmeleri var.
+Test ekranında (TEST.bat) **🦠 Canavarı şimdi çağır**, **💬 VUR yaz** ve **👑 Tahtı kap** düğmeleri var.
 
 ### Görüntü kalitesi
 

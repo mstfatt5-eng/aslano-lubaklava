@@ -201,6 +201,14 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 | ilk_hediye_01 | Kulübe hoş geldin! İlk hediyen için çok teşekkürler! |
 | ilk_hediye_02 | Yeni bir destekçimiz var! Alkışlar onun için! |
 
+## Kulübün patronu (taht)
+
+| Kod | Metin |
+|---|---|
+| patron_01 | Tahtta yeni bir patron var! Herkes selam versin! |
+| patron_02 | Taht el değiştirdi! Eski patron yerde, yeni patron koltukta! |
+| patron_03 | Kulübün yeni patronu geldi! Bakalım ne kadar dayanacak! |
+
 ## Elektrik kesintisi
 
 | Kod | Metin |

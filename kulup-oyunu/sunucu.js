@@ -131,6 +131,27 @@ function skorOlayi() {
   return { tur: 'skor', liste: hepsi.sort((a, b) => b.elmas - a.elmas).slice(0, 5), toplam };
 }
 
+// ---------- Kulübün patronu (taht): tek seferde en büyük hediyeyi atan tahta oturur ----------
+// Değeri dakikada %erime azalır; ondan büyük tek hediye atan tahtı kapar. Günlük skorla birlikte kaydedilir, gün değişince sıfırlanır.
+// Hesap public/js/patron.js patronFiyat ile aynı olmalı.
+const PATRON = { aktif: true, erimeDkBasina: 0.1, minElmas: 5, ...(AYAR.patron || {}) };
+if (skor.patron?.test) delete skor.patron; // test panelinden oturan patron yeniden başlatınca kalmasın
+function patronFiyat(p, simdi = Date.now()) {
+  const min = Math.max(1, Math.floor(PATRON.minElmas ?? 5));
+  if (!p) return min;
+  const erime = Math.min(0.99, Math.max(0, PATRON.erimeDkBasina ?? 0.1));
+  return Math.max(min, Math.floor(p.deger * Math.pow(1 - erime, Math.max(0, simdi - p.zaman) / 60000)) + 1);
+}
+function patronDene(k, deger, test) { // hediye olayına eklenecek alanlar
+  if (PATRON.aktif === false) return {};
+  if (skor.gun !== bugun()) skor = { gun: bugun(), kisiler: {} };
+  const simdi = Date.now();
+  if (!k?.ad || deger < patronFiyat(skor.patron, simdi)) return { patron: skor.patron || null, patronYeni: false };
+  skor.patron = { id: k.id || k.ad, ad: k.ad, foto: k.foto || null, deger, zaman: simdi, gun: bugun(), ...(test ? { test: true } : {}) };
+  if (test) log(`👑 (test) ${k.ad} tahta oturdu (${deger} elmas)`); else log(`👑 ${k.ad} kulübün patronu oldu (${deger} elmas)`);
+  return { patron: skor.patron, patronYeni: true }; // kayıt: hemen ardından gelen skorEkle diske yazar
+}
+
 // ---------- Bugüne kadar hediye atanlar (ilk hediye karşılaması için, kalıcı) ----------
 // destekciler.json: { "id": "gün" } — yoksa oluşturulur, çok büyürse en eskiler atılır.
 // Yazım önce .tmp dosyasına yapılır, sonra yerine taşınır: yazarken elektrik/çökme olursa eski kayıt sağlam kalır.
@@ -204,12 +225,14 @@ function yayinla(olay) {
 wss.on('connection', ws => {
   ws.send(JSON.stringify(sonDurum));
   ws.send(JSON.stringify(skorOlayi()));
+  if (PATRON.aktif !== false) ws.send(JSON.stringify({ tur: 'patron', patron: skor.gun === bugun() ? skor.patron || null : null }));
   // Test paneli sahte olay gönderebilir
   ws.on('message', m => {
     try {
       const o = JSON.parse(m.toString());
       if (o && o.test && o.olay) {
         const ek = o.olay.tur === 'hediye' && o.olay.ilkHediye === undefined ? { ilkHediye: ilkHediyeMi(o.olay.kullanici, true) } : {};
+        if (o.olay.tur === 'hediye') Object.assign(ek, patronDene(o.olay.kullanici, Math.max(1, o.olay.hediye?.elmas || 1) * Math.max(1, o.olay.hediye?.adet || 1), true));
         yayinla({ ...o.olay, ...ek, test: true });
         if (o.olay.tur === 'hediye') skorEkle(o.olay.kullanici, (o.olay.hediye?.elmas || 1) * (o.olay.hediye?.adet || 1), true);
       }
@@ -331,6 +354,7 @@ async function tiktokBaslat() {
       hediye: { ad: hAd, id: d.giftId, elmas: g.diamondCount || g.diamond_count || tablo?.elmas || 0, adet: Math.max(1, d.repeatCount || d.comboCount || 1) },
     };
     olay.ilkHediye = ilkHediyeMi(olay.kullanici, false);
+    Object.assign(olay, patronDene(olay.kullanici, Math.max(1, olay.hediye.elmas) * olay.hediye.adet, false));
     log(`🎁 ${olay.ilkHediye ? '(İLK HEDİYE) ' : ''}${olay.kullanici.ad} → ${olay.hediye.ad} x${olay.hediye.adet} (${olay.hediye.elmas} elmas)`);
     yayinla(olay);
     skorEkle(olay.kullanici, Math.max(1, olay.hediye.elmas) * olay.hediye.adet, false);
