@@ -132,24 +132,65 @@ function skorOlayi() {
 }
 
 // ---------- Bugüne kadar hediye atanlar (ilk hediye karşılaması için, kalıcı) ----------
-// destekciler.json: { "id": "gün" } — yoksa oluşturulur, bozuksa sıfırlanır, çok büyürse en eskiler atılır
+// destekciler.json: { "id": "gün" } — yoksa oluşturulur, çok büyürse en eskiler atılır.
+// Yazım önce .tmp dosyasına yapılır, sonra yerine taşınır: yazarken elektrik/çökme olursa eski kayıt sağlam kalır.
 const DESTEKCI_DOSYA = path.join(KOK, 'destekciler.json');
+const DESTEKCI_GECICI = DESTEKCI_DOSYA + '.tmp';
 const DESTEKCI_MAKS = Math.max(1000, AYAR.ilkHediye?.maksKayit ?? 100000);
 const destekciler = new Map();
-try {
-  const v = JSON.parse(fs.readFileSync(DESTEKCI_DOSYA, 'utf8'));
-  if (v && typeof v === 'object' && !Array.isArray(v)) for (const [id, g] of Object.entries(v)) destekciler.set(id, String(g));
-} catch (e) { if (e.code !== 'ENOENT') log('destekciler.json okunamadı, sıfırdan başlanıyor.'); }
+function destekciOku(dosya) {
+  const v = JSON.parse(fs.readFileSync(dosya, 'utf8'));
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('biçim');
+  for (const [id, g] of Object.entries(v)) destekciler.set(id, String(g));
+}
+try { destekciOku(DESTEKCI_DOSYA); } catch (e) {
+  if (e.code !== 'ENOENT') { // bozuk dosyayı silme: kenara al (kayıtlar elle kurtarılabilsin), varsa yarım kalmış .tmp'den dene
+    try { fs.copyFileSync(DESTEKCI_DOSYA, DESTEKCI_DOSYA.replace(/\.json$/, '.bozuk.json')); } catch { /* yoksay */ }
+    log('destekciler.json okunamadı (destekciler.bozuk.json olarak saklandı).');
+  }
+  try { destekciler.clear(); destekciOku(DESTEKCI_GECICI); } catch { destekciler.clear(); }
+}
+function destekciKirp() {
+  if (destekciler.size <= DESTEKCI_MAKS) return;
+  const it = destekciler.keys(); // Map ekleme sırasını korur: ilk anahtarlar en eskiler
+  while (destekciler.size > DESTEKCI_MAKS) destekciler.delete(it.next().value);
+}
+destekciKirp();
 const testDestekciler = new Set();
-let destekciZamanlayici = null;
+let destekciZamanlayici = null, destekciYaziyor = false, destekciKirli = false, destekciHataZaman = 0;
+function destekciPlanla() { // en geç 5 sn'de bir yazar (sürekli yeni destekçi gelse de ertelenmez)
+  destekciKirli = true;
+  if (!destekciZamanlayici && !destekciYaziyor) destekciZamanlayici = setTimeout(destekciYaz, 5000);
+}
+function destekciYaz() {
+  destekciZamanlayici = null; destekciKirli = false; destekciYaziyor = true;
+  const veri = JSON.stringify(Object.fromEntries(destekciler));
+  const bitti = e => {
+    destekciYaziyor = false;
+    if (e) {
+      destekciKirli = true;
+      if (Date.now() - destekciHataZaman > 600000) { destekciHataZaman = Date.now(); log('destekciler.json yazılamadı:', e.message); }
+    }
+    if (destekciKirli) destekciPlanla();
+  };
+  fs.writeFile(DESTEKCI_GECICI, veri, e => {
+    if (e) return bitti(e);
+    fs.rename(DESTEKCI_GECICI, DESTEKCI_DOSYA, e2 => e2 ? fs.writeFile(DESTEKCI_DOSYA, veri, bitti) : bitti()); // taşıma olmazsa (Windows'ta dosya kilitli) doğrudan yaz
+  });
+}
+function destekciHemenYaz() { // kapanırken: bekleyen kayıt kaybolmasın
+  if (!destekciKirli && !destekciZamanlayici && !destekciYaziyor) return;
+  const veri = JSON.stringify(Object.fromEntries(destekciler));
+  try { fs.writeFileSync(DESTEKCI_GECICI, veri); fs.renameSync(DESTEKCI_GECICI, DESTEKCI_DOSYA); }
+  catch { try { fs.writeFileSync(DESTEKCI_DOSYA, veri); } catch { /* yoksay */ } }
+}
 function ilkHediyeMi(k, test) {
   const id = String(k?.id || k?.ad || 'anonim');
   if (id === 'anonim' || destekciler.has(id) || testDestekciler.has(id)) return false;
   if (test) { testDestekciler.add(id); if (testDestekciler.size > 500) testDestekciler.clear(); return true; }
   destekciler.set(id, bugun());
-  if (destekciler.size > DESTEKCI_MAKS) for (const eski of [...destekciler.keys()].slice(0, destekciler.size - DESTEKCI_MAKS)) destekciler.delete(eski);
-  clearTimeout(destekciZamanlayici);
-  destekciZamanlayici = setTimeout(() => fs.writeFile(DESTEKCI_DOSYA, JSON.stringify(Object.fromEntries(destekciler)), () => {}), 5000);
+  destekciKirp();
+  destekciPlanla();
   return true;
 }
 
@@ -324,6 +365,12 @@ async function tiktokBaslat() {
 // Beklenmeyen bir hata tüm gün süren yayını düşürmesin
 process.on('uncaughtException', e => log('Beklenmeyen hata (devam ediliyor):', e?.message || e));
 process.on('unhandledRejection', e => log('Beklenmeyen hata (devam ediliyor):', e?.message || e));
+// Pencere kapatılınca / Ctrl+C: bekleyen skor ve destekçi kayıtlarını diske yazıp çık
+for (const sinyal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(sinyal, () => {
+  destekciHemenYaz();
+  if (kayitZamanlayici) try { fs.writeFileSync(SKOR_DOSYA, JSON.stringify(skor)); } catch { /* yoksay */ }
+  process.exit(0);
+});
 sunucu.on('error', e => {
   if (e.code === 'EADDRINUSE') { log(`Port ${PORT} kullanımda — oyun zaten açık olabilir. Diğer siyah pencereyi kapatıp tekrar dene.`); process.exit(1); }
 });
