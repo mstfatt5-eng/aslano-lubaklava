@@ -99,7 +99,7 @@ export class MegaGosteri {
       d.havaiFisek(12); d.mudavim.tezahurat(); d.tepki('🤩');
       d.kulup.ledKahraman(a.kullanici, `${a.hediyeAd} gönderdi!`, `${a.toplamElmas} jetonluk MEGA hediye!`, 14, '👑 MEGA HEDİYE');
       if (a.ajan) a.ajan.dans = true;
-      a.odak = { yorunge: { x: MERKEZ.x, y: 1.6, z: MERKEZ.z, r: 10, h: 4.6, a0: 0.3, hiz: 0.45, t0: performance.now() }, bitis: performance.now() + 6500 };
+      a.odak = { yorunge: { x: MERKEZ.x, y: 1.6, z: MERKEZ.z, r: 11.5, h: 5.4, a0: 0, aci: 0.7, hiz: 0.55, t0: performance.now() }, bitis: performance.now() + 6500 };
       d.odak(a.odak);
     }
     // 4) Konfeti topları (4 köşeden, 3.3-7 sn)

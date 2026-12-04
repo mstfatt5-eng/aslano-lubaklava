@@ -979,6 +979,7 @@ baglan();
 // Test kısayolları (?test=1)
 if (TEST) {
   if (URL_P.has('kuryesiz')) ayar.kuryeMaks = 0; // tanıtım/test çekimi: küçük hediyeler kuryesiz, anında
+  window.__sessizSeviye = t => { seviyeIlk = true; seviyeGuncelle(t); }; // test/çekim: seviyeyi kutlamasız ayarla
   const sahteKisi = () => { const ad = sec(['Ayşe', 'Mehmet', 'Zeynep', 'Can', 'Elif', 'Burak', 'Selin', 'Emre', 'Deniz', 'Kübra']); return { id: ad, ad, foto: null }; };
   addEventListener('keydown', e => {
     const h = { 1: ['Rose', 1], 2: ['Finger Heart', 5], 3: ['Doughnut', 30], 4: ['Tea', 10], 5: ['Perfume', 20], 6: ['Mishka Bear', 50], 7: ['Lion', 29999], 8: ['Galaxy', 1000] }[e.key];
@@ -1072,7 +1073,8 @@ function kameraGuncelle(dt, t) {
   const poz = S.odak?.poz && (S.mod !== 'parti' || mega.calisiyor) ? S.odak.poz : null;
   const yr = S.odak?.yorunge;
   if (yr) { // bir noktanın etrafında dönen kamera (MEGA gösteri)
-    const a = yr.a0 + (performance.now() - yr.t0) / 1000 * yr.hiz * TEST_HIZ;
+    const gecen = (performance.now() - yr.t0) / 1000 * TEST_HIZ;
+    const a = yr.aci ? yr.a0 + Math.sin(gecen * yr.hiz) * yr.aci : yr.a0 + gecen * yr.hiz; // aci: önde yay çizer (duvar/etiketlerin içinden geçmez)
     kamIstenen.set(yr.x + Math.sin(a) * yr.r, yr.h, yr.z + Math.cos(a) * yr.r); kamBakIstenen.set(yr.x, yr.y, yr.z);
   } else if (poz) { kamIstenen.set(poz[0], poz[1], poz[2]); kamBakIstenen.set(poz[3], poz[4], poz[5]); }
   else {
