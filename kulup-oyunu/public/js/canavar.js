@@ -193,7 +193,7 @@ export class Canavar {
     const B = 2.2; m.govde.scale.set(B * (1 + this.ezil + nefes), B * (1 - this.ezil * 0.8 - nefes), B * (1 + this.ezil + nefes));
     this.flas = Math.max(0, this.flas - dt);
     m.govdeMat.emissive.copy(this.flas > 0 ? BEYAZ : m.govdeMat.userData.e0 || (m.govdeMat.userData.e0 = m.govdeMat.emissive.clone()));
-    m.govdeMat.emissiveIntensity = this.flas > 0 ? 1.2 : 0.55;
+    m.govdeMat.emissiveIntensity = this.flas > 0 ? 0.32 : 0.55; // vuruş flaşı: sık VUR'da bloom ekranı beyaza boğmasın
     this.agizAc = Math.max(0, this.agizAc - dt);
     m.agiz.scale.set(1, 1 + this.agizAc * 2.2 + Math.max(0, Math.sin(t * 5)) * 0.15, 1);
     // Gözler hedefe baksın
