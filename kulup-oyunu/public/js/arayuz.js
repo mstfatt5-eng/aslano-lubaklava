@@ -152,5 +152,12 @@ export class Arayuz {
     if (aktif) { const s = Math.max(0, Math.ceil(kalanSn)); el.querySelector('span').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   }
 
+  mega(kullanici, hediyeAd, jeton) {
+    const el = $('#mega');
+    el.querySelector('.kim').innerHTML = `${avatarHtml(kullanici || {})}<span>${kacis(kullanici?.ad || 'Biri')}</span>`;
+    el.querySelector('small').textContent = `${hediyeAd} · ${Number(jeton).toLocaleString('tr-TR')} jeton`;
+    el.classList.remove('goster'); void el.offsetWidth; el.classList.add('goster');
+  }
+
   turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }
 }

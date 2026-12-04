@@ -21,6 +21,8 @@
     { "minElmas": 100, "etki": "kamyon" }
   ],
   "buyukHediyeMinElmas": 100,
+  "megaGosteri": true,
+  "megaHediyeMinElmas": 1000,
   "buyukHediyeAciklama": { "ikon": "🦁", "yazi": "Büyük hediyeler", "aciklama": "Kamyon + dev ekran" },
 
   "seriHediyeMaxTekrar": 10,

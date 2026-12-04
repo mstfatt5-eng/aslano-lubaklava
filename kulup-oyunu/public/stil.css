@@ -167,3 +167,22 @@ body.pencere #sahne { width: min(100vw, calc(100vh * 9 / 16)); }
 #cilgin b { display: block; font-weight: 400; font-size: 4.8cqw; color: #ffe94a; text-shadow: 0 0 2cqw #ff5a00, 0 .5cqw 0 #6a1000; animation: titre .3s infinite alternate; }
 #cilgin span { display: block; font-size: 4cqw; color: #fff; text-shadow: 0 .4cqw 0 #000, 0 0 2cqw #ff2b6a; margin-top: .6cqw; }
 #cilgin small { display: inline-block; font-family: var(--metin); font-weight: 900; font-size: 2.4cqw; background: rgba(0,0,0,.6); padding: .5cqw 2cqw; border-radius: 2cqw; margin-top: .6cqw; }
+
+/* MEGA hediye (1000+ jeton) başlığı */
+#mega { position: absolute; left: 0; right: 0; top: 17cqh; text-align: center; pointer-events: none; opacity: 0; z-index: 6; }
+#mega.goster { animation: mega 7.5s ease-out forwards; }
+#mega::before { content: ""; position: absolute; left: -10cqw; right: -10cqw; top: -6cqh; bottom: -6cqh; z-index: -2; background: radial-gradient(ellipse at center, rgba(20,6,0,.82) 0, rgba(20,6,0,.6) 45%, transparent 72%); }
+#mega .isin { position: absolute; left: 50%; top: 50%; width: 120cqw; height: 120cqw; transform: translate(-50%, -50%); z-index: -1;
+  background: repeating-conic-gradient(rgba(255,210,60,.28) 0 8deg, transparent 8deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 60%); mask: radial-gradient(circle, #000 0, transparent 60%); animation: megaDon 8s linear infinite; }
+#mega b { display: block; font-family: var(--baslik); font-weight: 400; font-size: 8.4cqw; color: #ffe27a; letter-spacing: .3cqw;
+  text-shadow: 0 0 3cqw #ffae00, 0 .7cqw 0 #7a3c00, 0 1.2cqw 2cqw rgba(0,0,0,.6); animation: titre .25s infinite alternate; }
+#mega .kim { display: inline-flex; align-items: center; gap: 2cqw; margin-top: 1.5cqh; padding: 1.2cqw 4cqw 1.2cqw 1.2cqw; border-radius: 7cqw;
+  background: linear-gradient(90deg, #ffb300, #ff5a00); border: .6cqw solid #fff7d0; box-shadow: 0 0 5cqw rgba(255,170,0,.9);
+  font-size: 5.4cqw; font-weight: 900; color: #fff; text-shadow: 0 .4cqw 0 rgba(0,0,0,.45); white-space: nowrap; max-width: 88cqw; overflow: hidden; }
+#mega .kim img, #mega .kim .ph { width: 11cqw; height: 11cqw; border-radius: 50%; border: .5cqw solid #fff; object-fit: cover; background: #333;
+  display: flex; align-items: center; justify-content: center; font-size: 5cqw; flex: none; }
+#mega small { display: block; margin-top: 1.4cqh; font-size: 4cqw; font-weight: 900; color: #fff; -webkit-text-stroke: .35cqw #000; paint-order: stroke fill; }
+@keyframes mega { 0% { opacity: 0; transform: scale(2.4); } 7% { opacity: 1; transform: scale(.92); } 11% { transform: scale(1.04); } 14% { transform: scale(1); }
+  88% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.9) translateY(-4cqh); } }
+@keyframes megaDon { to { transform: translate(-50%, -50%) rotate(360deg); } }

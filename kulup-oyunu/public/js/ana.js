@@ -16,6 +16,7 @@ import { serbestBirak } from './bellek.js';
 import { VipAlan, kisiEtiketi, karakterSec } from './vip.js';
 import { Canavar } from './canavar.js';
 import { Mudavimler } from './musteri.js';
+import { MegaGosteri } from './gosteri.js';
 import { KulupSeviye, SEVIYELER, seviyeHesapla } from './seviye.js';
 
 const URL_P = new URLSearchParams(location.search);
@@ -150,6 +151,15 @@ const canavar = new Canavar(sahne, kulup, kir, parca, {
 });
 
 setTimeout(() => canavar.isit(renderer, kamera), 1500);
+
+// MEGA hediye gösterisi (ör. 1000+ jeton): karakter tavandan altın platformla iner
+const mega = new MegaGosteri({
+  sahne, kulup, parca, renderer, kamera, ses, arayuz, mudavim,
+  odak: o => { S.odak = o; }, odakSimdi: () => S.odak, sarsinti: v => { S.sarsinti = Math.max(S.sarsinti, v); },
+  havaiFisek: n => havaiFisek(n), tepki: e => tepki(e, 3, true), karanlikMi: () => !!S.karanlik, karakterSil,
+  bitti: () => { if (S.mod !== 'parti' && performance.now() > (S.cilginBitis || 0)) ses.setParti(false); },
+});
+setTimeout(() => mega.isit(), 2500);
 
 // Temizlikçi de kir kalmayınca canavara su sıkar (birikince "-3 Temizlikçi" yazar)
 let temizlikciBirikim = 0;
@@ -481,7 +491,7 @@ const fenerHuzme = (() => { // karanlıkta görünen ışık konisi
   m.position.set(0, 1.6, 0.25); m.visible = false; anaModel.kok.add(m); return m;
 })();
 function elektrikKes() {
-  if (S.karanlik || S.mod !== 'normal' || canavar.aktif) return;
+  if (S.karanlik || S.mod !== 'normal' || canavar.aktif || mega.calisiyor) return;
   S.karanlik = { t: 0, sure: 8 };
   ses.efekt('gurultu'); tepki('😱', 2, true);
   arayuz.akis({ ad: '⚡' }, '⚡ Elektrikler kesildi!');
@@ -558,9 +568,12 @@ function hediyeGeldi(o) {
   const ad = kullanici?.ad || 'Biri';
   arayuz.akis(kullanici, `${ikon} ${ad}: ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`);
   const aciklama = buyuk ? 'ÇÖP KAMYONU GELİYOR!' : (tanim?.aciklama || (etki === 'konfeti' ? 'Konfeti!' : etki)).toUpperCase();
-  arayuz.hediyeAfis(kullanici, `${ad} → ${ikon} ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`, aciklama);
   if (S.mod === 'parti') partiBitir(true);
-  if (buyuk) { mudavim.tezahurat(); kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
+  const toplamElmas = Math.max(1, hediye.elmas || 1) * Math.max(1, hediye.adet || 1);
+  const megaMi = ayar.megaGosteri !== false && toplamElmas >= (ayar.megaHediyeMinElmas ?? 1000);
+  if (!megaMi) arayuz.hediyeAfis(kullanici, `${ad} → ${ikon} ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`, aciklama);
+  if (megaMi) mega.baslat(kullanici, hediye.ad || 'Hediye', toplamElmas);
+  if (buyuk && !megaMi) { mudavim.tezahurat(); kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
 
   // Canavar varken kirleten hediyeler canavara saldırıya dönüşür (yardımcılar yine gelir)
   const saldiri = canavar.aktif && !['robot', 'ekip', 'kamyon'].includes(etki);
@@ -571,8 +584,8 @@ function hediyeGeldi(o) {
   if (saldiri) { ses.efekt('pop'); hediyeSonu(buyuk, etki); return; }
   const cilginCarpan = performance.now() < (S.cilginBitis || 0) && etki !== 'kamyon' ? 2 : 1;
   const tekrar = Math.min(12, ((etki === 'robot' || etki === 'ekip' || etki === 'kamyon') ? Math.min(adet, 3) : adet) * cilginCarpan);
-  const gecikme = buyuk && S.odak?.led ? 2800 : 0;
-  if (!buyuk && kuryeGonder(kullanici, etki, tekrar)) { hediyeSonu(buyuk, etki); return; }
+  const gecikme = megaMi ? 14000 : buyuk && S.odak?.led ? 2800 : 0;
+  if (!buyuk && !megaMi && kuryeGonder(kullanici, etki, tekrar)) { hediyeSonu(buyuk, etki); return; }
   for (let i = 0; i < tekrar; i++) setTimeout(() => { kirSahibi = ['robot', 'ekip', 'kamyon'].includes(etki) ? null : { kullanici, bitis: performance.now() + 2600 }; ETKILER[etki]?.(kullanici); }, gecikme + i * (etki === 'kamyon' ? 11000 : 650));
 
   hediyeSonu(buyuk, etki);
@@ -738,10 +751,11 @@ if (TEST) {
     if (e.key === 'v') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: 'vur' });
     if (e.key === 'm') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: sec(['selam herkese', 'temizlikçi çok hızlı olmuş 😂', 'kulübü dağıtalım mı arkadaşlar', 'canavar ne zaman geliyor', 'iyi yayınlar kolay gelsin bu arada müzik çok güzel'] ) });
     if (e.key === 'k') elektrikKes();
+    if (e.key === '9') olay({ tur: 'hediye', kullanici: sahteKisi(), hediye: { ad: 'Universe', elmas: 34999, adet: 1 } });
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
 }
 
 // ---------- Ses başlatma ----------
@@ -763,20 +777,24 @@ function kameraGuncelle(dt, t) {
     if (performance.now() > S.odak.bitis) S.odak = null;
     else if (S.odak.led) { hx = 0; hz = -8; uzak = 0.62; }
     else if (S.odak.genis) { hx = 0; hz = 1.5; uzak = 1.03; }
-    else if (S.odak.poz) { /* sinematik çekim aşağıda */ }
+    else if (S.odak.poz || S.odak.yorunge) { /* sinematik çekim aşağıda */ }
     else { hx = S.odak.x * 0.4; hz = S.odak.z * 0.2; uzak = 0.9; }
   }
-  if (S.mod === 'parti') { hx = Math.sin(t * 0.3) * 1.5; hz = -1; uzak = 0.92 + Math.sin(t * 0.5) * 0.03; }
+  if (S.mod === 'parti' && !mega.calisiyor) { hx = Math.sin(t * 0.3) * 1.5; hz = -1; uzak = 0.92 + Math.sin(t * 0.5) * 0.03; }
   if (S.yakin === 3) { kamera.position.set(1.6, 4.4, -2.3); kamera.lookAt(8.4, 1.6, -2.3); return; }
   if (S.yakin) { const h = S.yakin === 2 && dj ? dj : ana, r = h.kok.rotation.y + 0.5; kamera.position.set(h.x + Math.sin(r) * 5.5, 3.4 + (h.kok.position.y || 0), h.z + Math.cos(r) * 5.5); kamera.lookAt(h.x, 1.1 + (h.kok.position.y || 0), h.z); return; }
   kamHedef.x += (hx - kamHedef.x) * Math.min(1, dt * 1.5);
   kamHedef.z += (hz - kamHedef.z) * Math.min(1, dt * 1.5);
   // Sinematik çekim (ör. VİP locası): kamera belirli bir noktaya süzülür
-  const poz = S.odak?.poz && S.mod !== 'parti' ? S.odak.poz : null;
-  if (poz) { kamIstenen.set(poz[0], poz[1], poz[2]); kamBakIstenen.set(poz[3], poz[4], poz[5]); }
+  const poz = S.odak?.poz && (S.mod !== 'parti' || mega.calisiyor) ? S.odak.poz : null;
+  const yr = S.odak?.yorunge;
+  if (yr) { // bir noktanın etrafında dönen kamera (MEGA gösteri)
+    const a = yr.a0 + (performance.now() - yr.t0) / 1000 * yr.hiz * TEST_HIZ;
+    kamIstenen.set(yr.x + Math.sin(a) * yr.r, yr.h, yr.z + Math.cos(a) * yr.r); kamBakIstenen.set(yr.x, yr.y, yr.z);
+  } else if (poz) { kamIstenen.set(poz[0], poz[1], poz[2]); kamBakIstenen.set(poz[3], poz[4], poz[5]); }
   else { kamIstenen.set(kamHedef.x * 0.5, KAM.y * uzak, kamHedef.z + KAM.z * uzak); kamBakIstenen.set(kamHedef.x, kamHedef.y, kamHedef.z - 11.2); }
-  kamPoz.lerp(kamIstenen, Math.min(1, dt * (poz ? 1.6 : 1.2)));
-  kamBak.lerp(kamBakIstenen, Math.min(1, dt * (poz ? 2 : 3)));
+  kamPoz.lerp(kamIstenen, Math.min(1, dt * (yr ? 2.2 : poz ? 1.6 : 1.2)));
+  kamBak.lerp(kamBakIstenen, Math.min(1, dt * (yr ? 3 : poz ? 2 : 3)));
   kamera.position.copy(kamPoz);
   if (S.sarsinti > 0) { kamera.position.x += rnd(-1, 1) * S.sarsinti * 0.5; kamera.position.y += rnd(-1, 1) * S.sarsinti * 0.5; S.sarsinti = Math.max(0, S.sarsinti - dt * 1.5); }
   kamera.lookAt(kamBak);
@@ -862,7 +880,7 @@ function dongu() {
     }
     if (kalan <= 0) { S.canavarUyari = false; canavarBaslat(); }
   }
-  canavar.kare(dt, t, ana);
+  canavar.kare(dt, t, ana); mega.kare(dt, t);
   seviye.kare(dt, t, vurus, S.mod === 'parti' || simdi < (S.cilginBitis || 0)); mudavim.kare(dt, t);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);
 
