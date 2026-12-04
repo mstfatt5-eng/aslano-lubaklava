@@ -140,13 +140,15 @@ function patronFiyat(p, simdi = Date.now()) {
   const min = Math.max(1, Math.floor(PATRON.minElmas ?? 5));
   if (!p) return min;
   const erime = Math.min(0.99, Math.max(0, PATRON.erimeDkBasina ?? 0.1));
-  return Math.max(min, Math.floor(p.deger * Math.pow(1 - erime, Math.max(0, simdi - p.zaman) / 60000)) + 1);
+  return Math.max(min, Math.round(p.deger * Math.pow(1 - erime, Math.max(0, simdi - p.zaman) / 60000)) + 1); // round: eşit hediye hemen kapamasın
 }
 function patronDene(k, deger, test) { // hediye olayına eklenecek alanlar
   if (PATRON.aktif === false) return {};
   if (skor.gun !== bugun()) skor = { gun: bugun(), kisiler: {} };
   const simdi = Date.now();
-  if (!k?.ad || deger < patronFiyat(skor.patron, simdi)) return { patron: skor.patron || null, patronYeni: false };
+  // Test panelinden oturan patron gerçek izleyicilerin önünü kesmesin: gerçek hediyede yok sayılır
+  const mevcut = !test && skor.patron?.test ? null : skor.patron;
+  if (!k?.ad || deger < patronFiyat(mevcut, simdi)) return { patron: skor.patron || null, patronYeni: false };
   skor.patron = { id: k.id || k.ad, ad: k.ad, foto: k.foto || null, deger, zaman: simdi, gun: bugun(), ...(test ? { test: true } : {}) };
   if (test) log(`👑 (test) ${k.ad} tahta oturdu (${deger} elmas)`); else log(`👑 ${k.ad} kulübün patronu oldu (${deger} elmas)`);
   return { patron: skor.patron, patronYeni: true }; // kayıt: hemen ardından gelen skorEkle diske yazar

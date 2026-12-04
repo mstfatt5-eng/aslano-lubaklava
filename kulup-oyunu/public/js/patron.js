@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { isci, Yuruyen } from './karakter.js';
 import { serbestBirak } from './bellek.js';
+import { ODA } from './kulup.js';
 import { kisiEtiketi, karakterSec } from './vip.js';
 
 export const TAHT = { x: 7.9, z: -11.1, ry: -0.55 };   // heykel gibi salona (kameraya) dönük
@@ -15,7 +16,7 @@ export function patronFiyat(p, ayar, simdi = Date.now()) {
   if (!p) return min;
   const erime = Math.min(0.99, Math.max(0, ayar.erimeDkBasina ?? 0.1));
   const etkin = p.deger * Math.pow(1 - erime, Math.max(0, simdi - p.zaman) / 60000);
-  return Math.max(min, Math.floor(etkin) + 1);
+  return Math.max(min, Math.round(etkin) + 1); // round: hemen ardından gelen EŞİT hediye tahtı kapmasın (floor'da 9.99→10 yetiyordu)
 }
 
 export class Taht {
@@ -25,7 +26,8 @@ export class Taht {
     this.gidenler = [];   // { ajan, t, dusus, bas }
     this.yon = new THREE.Vector3(Math.sin(TAHT.ry), 0, Math.cos(TAHT.ry)); // tahtın baktığı yön
     this.kur();
-    kulup.engel(TAHT.x - 1.5, TAHT.z - 1.5, TAHT.x + 1.5, TAHT.z + 1.4); kulup.izgaraKur(); // yürüyenler tahtın içinden geçmesin
+    // yürüyenler tahtın içinden geçmesin; engel arka/sağ duvara kadar uzanır: arkada kimsenin ulaşamadığı boş hücre (kir düşebilecek cep) kalmasın
+    kulup.engel(TAHT.x - 1.5, ODA.zMin, ODA.xMax, TAHT.z + 1.4); kulup.izgaraKur();
   }
 
   kur() {

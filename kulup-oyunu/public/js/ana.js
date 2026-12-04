@@ -953,7 +953,7 @@ function kameraGuncelle(dt, t) {
   kamPoz.lerp(kamIstenen, Math.min(1, dt * (yr ? 2.2 : poz ? 1.6 : 1.2)));
   kamBak.lerp(kamBakIstenen, Math.min(1, dt * (yr ? 3 : poz ? 2 : 3)));
   kamera.position.copy(kamPoz);
-  const tr = S.sarsinti > 0 ? S.sarsinti * S.sarsinti * KAM.sarsinti : 0;
+  const tr = S.sarsinti > 0 ? Math.min(1, S.sarsinti) ** 2 * KAM.sarsinti : 0; // canavar 1.2-1.4 verir: üst sınır yoksa ~10° yuvarlanma, 2.7 birim sapma
   if (tr > 0) {
     kamera.position.x += tr * 0.7 * sallan(t, 13, 0.3);
     kamera.position.y += tr * 0.55 * sallan(t, 11, 2.1);
