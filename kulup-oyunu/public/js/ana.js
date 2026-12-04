@@ -572,13 +572,15 @@ function hediyeGeldi(o) {
   const adet = Math.min(Math.max(1, hediye.adet || 1), ayar.seriHediyeMaxTekrar ?? 10);
   const ikon = tanim?.ikon || (buyuk ? '🦁' : '🎁');
   const ad = kullanici?.ad || 'Biri';
-  arayuz.akis(kullanici, `${ikon} ${ad}: ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`);
-  const aciklama = buyuk ? 'ÇÖP KAMYONU GELİYOR!' : (tanim?.aciklama || (etki === 'konfeti' ? 'Konfeti!' : etki)).toUpperCase();
+  const ilk = o.ilkHediye && ILK.aktif;
+  arayuz.akis(kullanici, ilk ? `🎉 İLK HEDİYE: ${ad}` : `${ikon} ${ad}: ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`);
+  const aciklama = (ilk ? '🎉 YENİ DESTEKÇİ · ' : '') + (buyuk ? 'ÇÖP KAMYONU GELİYOR!' : (tanim?.aciklama || (etki === 'konfeti' ? 'Konfeti!' : etki)).toUpperCase());
   if (S.mod === 'parti') partiBitir(true);
   const toplamElmas = Math.max(1, hediye.elmas || 1) * Math.max(1, hediye.adet || 1);
   const megaMi = ayar.megaGosteri !== false && toplamElmas >= (ayar.megaHediyeMinElmas ?? 1000);
   if (!megaMi) arayuz.hediyeAfis(kullanici, `${ad} → ${ikon} ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`, aciklama);
   if (megaMi) mega.baslat(kullanici, hediye.ad || 'Hediye', toplamElmas);
+  if (ilk && !megaMi) ilkHediyeKutla(kullanici, buyuk); // mega gösteriye denk gelirse sadece mega
   if (buyuk && !megaMi) { mudavim.tezahurat(); kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
 
   // Canavar varken kirleten hediyeler canavara saldırıya dönüşür (yardımcılar yine gelir)
@@ -595,6 +597,27 @@ function hediyeGeldi(o) {
   for (let i = 0; i < tekrar; i++) setTimeout(() => { kirSahibi = ['robot', 'ekip', 'kamyon'].includes(etki) ? null : { kullanici, bitis: performance.now() + 2600 }; ETKILER[etki]?.(kullanici); }, gecikme + i * (etki === 'kamyon' ? 11000 : 650));
 
   hediyeSonu(buyuk, etki);
+}
+// ---------- İlk hediye karşılaması: hayatında ilk kez hediye atan "YENİ DESTEKÇİ" ----------
+const ILK = { aktif: true, ledSn: 7, dakikadaLed: 3, ...(ayar.ilkHediye || {}) };
+S.ilkKuyruk = []; S.ilkLedZaman = [];
+function ilkHediyeKutla(k, buyuk) {
+  if (!k?.ad) return; // akış ve afişte "İLK HEDİYE" zaten yazıyor
+  const simdi = performance.now();
+  // Akın anında LED kilitlenmesin: dakikada en fazla N karşılama, fazlası sadece akış mesajı
+  S.ilkLedZaman = S.ilkLedZaman.filter(z => simdi - z < 60000);
+  if (buyuk || S.ilkLedZaman.length >= ILK.dakikadaLed || S.ilkKuyruk.length >= 3) return;
+  S.ilkLedZaman.push(simdi);
+  S.ilkKuyruk.push({ k, son: simdi + 20000 });
+}
+function ilkKuyrukIsle(simdi) {
+  S.ilkKuyruk = S.ilkKuyruk.filter(x => x.son > simdi);
+  const lm = kulup.ledMod;
+  if (!S.ilkKuyruk.length || mega.calisiyor || S.mod === 'parti' || (lm.tur !== 'normal' && simdi < lm.bitis)) return;
+  const { k } = S.ilkKuyruk.shift();
+  kulup.ledKahraman(k, 'İLK HEDİYESİ!', 'Kulübe hoş geldin!', ILK.ledSn, 'YENİ DESTEKÇİ');
+  mudavim.tezahurat(); havaiFisek(2); tepki('🥳', 2.5, true);
+  ses.konus('ilk_hediye', 4, 8);
 }
 function hediyeSonu(buyuk, etki) {
   const simdi = performance.now();
@@ -757,6 +780,7 @@ if (TEST) {
     if (e.key === 'v') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: 'vur' });
     if (e.key === 'm') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: sec(['selam herkese', 'temizlikçi çok hızlı olmuş 😂', 'kulübü dağıtalım mı arkadaşlar', 'canavar ne zaman geliyor', 'iyi yayınlar kolay gelsin bu arada müzik çok güzel'] ) });
     if (e.key === 'k') elektrikKes();
+    if (e.key === 'i') olay({ tur: 'hediye', ilkHediye: true, kullanici: sahteKisi(), hediye: { ad: 'Rose', elmas: 1, adet: 1 } });
     if (e.key === '9') olay({ tur: 'hediye', kullanici: sahteKisi(), hediye: { ad: 'Universe', elmas: 34999, adet: 1 } });
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
@@ -886,6 +910,7 @@ function dongu() {
     }
     if (kalan <= 0) { S.canavarUyari = false; canavarBaslat(); }
   }
+  if (S.ilkKuyruk.length) ilkKuyrukIsle(simdi);
   canavar.kare(dt, t, ana); mega.kare(dt, t);
   seviye.kare(dt, t, vurus, S.mod === 'parti' || simdi < (S.cilginBitis || 0)); mudavim.kare(dt, t);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);

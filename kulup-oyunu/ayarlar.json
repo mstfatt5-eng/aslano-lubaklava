@@ -60,6 +60,12 @@
     "can": 300,
     "sureSn": 180
   },
+  "ilkHediye": {
+    "aktif": true,
+    "ledSn": 7,
+    "dakikadaLed": 3,
+    "maksKayit": 100000
+  },
   "partiSuresiSn": 25,
   "kalite": "yuksek"
 }

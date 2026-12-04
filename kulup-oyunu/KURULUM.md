@@ -77,6 +77,7 @@ Kaydı olmayan cümleler sadece altyazı olarak görünür, oyunu bozmaz.
 | 🏷️ İmzalı kir | Hediyeyle gelen kirin üstünde gönderenin adı ve fotoğrafı durur, temizlendikçe silikleşir |
 | 👑 VİP loca | Günün en çok elmas atan 3 kişisi kendi karakteriyle VİP koltuklarına oturur. Kamera ara ara locaya yaklaşır |
 | ⭐ Kulüp seviyesi | Günün toplam elması kulübü seviye atlatır (50 / 150 / 400 / 1000 / 2500 / 6000 💎): lazer şov, altın disko topu, konfeti topları, neon direkler, ateş makineleri, havai fişek tavanı. Seviye atlatanın fotoğrafı LED ekranda çıkar |
+| 🎉 İlk hediye | Hayatında **ilk kez** hediye atan kişi "YENİ DESTEKÇİ" olarak LED ekrana çıkar, müdavimler alkışlar, havai fişek atılır. Kim hediye attı `destekciler.json` dosyasında tutulur (silersen herkes yeniden "ilk" sayılır) |
 | 🔥 Çılgın Dakika | 20 saniyede 8 hediye gelirse 60 saniye boyunca her hediye **2 kat** etki yapar, ışıklar çıldırır |
 
 ### Etkinlikler
@@ -107,6 +108,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 | `"temaDegisimDk"` | Işık teması kaç dakikada bir değişir (15) |
 | `"elektrikKesintisi"` | `false` yaparsan kesinti olmaz |
 | `"kuryeMaks"` | Aynı anda en fazla kaç kurye (3) |
+| `"ilkHediye": { "aktif", "ledSn", "dakikadaLed", "maksKayit" }` | İlk hediye karşılaması açık mı (true), LED'de kaç sn (7), dakikada en fazla kaç LED karşılaması (3, fazlası sadece yazı), kaç kişi hatırlansın (100000) |
 | `"mudavimSayisi"` | Barda oturan müşteri sayısı (3) |
 | `"sohbetBalonlari"` | `false` yaparsan mesajlar balon olmaz |
 | `"vipCekimMinSn"`, `"vipCekimMaxSn"` | Kamera VİP'e ne sıklıkla gider (90–140 sn) |

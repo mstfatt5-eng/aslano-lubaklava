@@ -131,6 +131,28 @@ function skorOlayi() {
   return { tur: 'skor', liste: hepsi.sort((a, b) => b.elmas - a.elmas).slice(0, 5), toplam };
 }
 
+// ---------- Bugüne kadar hediye atanlar (ilk hediye karşılaması için, kalıcı) ----------
+// destekciler.json: { "id": "gün" } — yoksa oluşturulur, bozuksa sıfırlanır, çok büyürse en eskiler atılır
+const DESTEKCI_DOSYA = path.join(KOK, 'destekciler.json');
+const DESTEKCI_MAKS = Math.max(1000, AYAR.ilkHediye?.maksKayit ?? 100000);
+const destekciler = new Map();
+try {
+  const v = JSON.parse(fs.readFileSync(DESTEKCI_DOSYA, 'utf8'));
+  if (v && typeof v === 'object' && !Array.isArray(v)) for (const [id, g] of Object.entries(v)) destekciler.set(id, String(g));
+} catch (e) { if (e.code !== 'ENOENT') log('destekciler.json okunamadı, sıfırdan başlanıyor.'); }
+const testDestekciler = new Set();
+let destekciZamanlayici = null;
+function ilkHediyeMi(k, test) {
+  const id = String(k?.id || k?.ad || 'anonim');
+  if (id === 'anonim' || destekciler.has(id) || testDestekciler.has(id)) return false;
+  if (test) { testDestekciler.add(id); if (testDestekciler.size > 500) testDestekciler.clear(); return true; }
+  destekciler.set(id, bugun());
+  if (destekciler.size > DESTEKCI_MAKS) for (const eski of [...destekciler.keys()].slice(0, destekciler.size - DESTEKCI_MAKS)) destekciler.delete(eski);
+  clearTimeout(destekciZamanlayici);
+  destekciZamanlayici = setTimeout(() => fs.writeFile(DESTEKCI_DOSYA, JSON.stringify(Object.fromEntries(destekciler)), () => {}), 5000);
+  return true;
+}
+
 // ---------- Oyun ekranlarına yayın ----------
 const wss = new WebSocketServer({ server: sunucu, path: '/ws' });
 let sonDurum = { tur: 'durum', baglandi: false, mesaj: 'TikTok bağlantısı bekleniyor' };
@@ -146,7 +168,8 @@ wss.on('connection', ws => {
     try {
       const o = JSON.parse(m.toString());
       if (o && o.test && o.olay) {
-        yayinla({ ...o.olay, test: true });
+        const ek = o.olay.tur === 'hediye' && o.olay.ilkHediye === undefined ? { ilkHediye: ilkHediyeMi(o.olay.kullanici, true) } : {};
+        yayinla({ ...o.olay, ...ek, test: true });
         if (o.olay.tur === 'hediye') skorEkle(o.olay.kullanici, (o.olay.hediye?.elmas || 1) * (o.olay.hediye?.adet || 1), true);
       }
     } catch { /* yoksay */ }
@@ -266,7 +289,8 @@ async function tiktokBaslat() {
       tur: 'hediye', kullanici: kisi(d.user),
       hediye: { ad: hAd, id: d.giftId, elmas: g.diamondCount || g.diamond_count || tablo?.elmas || 0, adet: Math.max(1, d.repeatCount || d.comboCount || 1) },
     };
-    log(`🎁 ${olay.kullanici.ad} → ${olay.hediye.ad} x${olay.hediye.adet} (${olay.hediye.elmas} elmas)`);
+    olay.ilkHediye = ilkHediyeMi(olay.kullanici, false);
+    log(`🎁 ${olay.ilkHediye ? '(İLK HEDİYE) ' : ''}${olay.kullanici.ad} → ${olay.hediye.ad} x${olay.hediye.adet} (${olay.hediye.elmas} elmas)`);
     yayinla(olay);
     skorEkle(olay.kullanici, Math.max(1, olay.hediye.elmas) * olay.hediye.adet, false);
   });

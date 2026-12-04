@@ -41,6 +41,9 @@
 <button data-o="canavar">🦠 Canavarı şimdi çağır</button>
 <button data-k="vur">💬 Sohbete "VUR" yaz</button>
 
+<h2>İlk hediye</h2>
+<button id="ilk">🎉 Yeni destekçinin ilk hediyesi (Gül)</button>
+
 <h2>Demo modu</h2>
 <button id="demo">▶ Demo modunu başlat (rastgele olaylar)</button>
 
@@ -66,6 +69,8 @@ fetch('/ayarlar').then(r => r.json()).then(a => {
 document.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const [ad, e] = b.dataset.h.split('|'); hediye(ad, +e); });
 document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => gonder({ tur: b.dataset.o, kullanici: kisi(), adet: 120 }));
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => gonder({ tur: 'sohbet', kullanici: kisi(), mesaj: b.dataset.k }));
+
+document.getElementById('ilk').onclick = () => { const ad = 'Yeni' + Math.floor(Math.random() * 1e6); gonder({ tur: 'hediye', kullanici: { id: ad, ad, foto: null }, hediye: { ad: 'Rose', elmas: 1, adet: 1 } }); };
 
 let demo = null;
 document.getElementById('demo').onclick = e => {

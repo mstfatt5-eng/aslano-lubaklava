@@ -33,6 +33,7 @@ export class Arayuz {
       '🦠 Canavar gelince sohbete <b>VUR</b> yaz!',
       '💬 Yazdıkların kulüpte <b>balon</b> olarak çıkar',
       '🏃 Hediye atınca <b>senin karakterin</b> içeri koşar',
+      ...(ayar.ilkHediye?.aktif === false ? [] : ['🎉 İlk hediyene <b>özel karşılama</b> var!']),
     ];
     this.ipucuAdim = 0; this.ipucuNo = 0;
     setInterval(() => {

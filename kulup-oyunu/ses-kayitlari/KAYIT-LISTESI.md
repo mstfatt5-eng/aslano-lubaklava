@@ -194,6 +194,13 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 | cilgin_01 | Çılgın dakika başladı! Her hediye iki kat, durmak yok! |
 | cilgin_02 | Ortalık yıkılıyor arkadaşlar! Çılgın dakika! |
 
+## İlk hediye (yeni destekçi)
+
+| Kod | Metin |
+|---|---|
+| ilk_hediye_01 | Kulübe hoş geldin! İlk hediyen için çok teşekkürler! |
+| ilk_hediye_02 | Yeni bir destekçimiz var! Alkışlar onun için! |
+
 ## Elektrik kesintisi
 
 | Kod | Metin |
