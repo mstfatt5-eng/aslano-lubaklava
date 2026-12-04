@@ -978,6 +978,7 @@ baglan();
 
 // Test kısayolları (?test=1)
 if (TEST) {
+  if (URL_P.has('kuryesiz')) ayar.kuryeMaks = 0; // tanıtım/test çekimi: küçük hediyeler kuryesiz, anında
   const sahteKisi = () => { const ad = sec(['Ayşe', 'Mehmet', 'Zeynep', 'Can', 'Elif', 'Burak', 'Selin', 'Emre', 'Deniz', 'Kübra']); return { id: ad, ad, foto: null }; };
   addEventListener('keydown', e => {
     const h = { 1: ['Rose', 1], 2: ['Finger Heart', 5], 3: ['Doughnut', 30], 4: ['Tea', 10], 5: ['Perfume', 20], 6: ['Mishka Bear', 50], 7: ['Lion', 29999], 8: ['Galaxy', 1000] }[e.key];
