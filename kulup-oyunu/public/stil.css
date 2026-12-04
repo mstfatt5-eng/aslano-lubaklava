@@ -46,6 +46,19 @@ body { display: flex; align-items: center; justify-content: center;
 .lj .e { font-size: 1.65cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; display: block; font-family: var(--metin); font-weight: 800; }
 .lj.yardim { border-color: #00ff9d; }
 .lj.buyuk { border-color: #ff2bd6; background: rgba(60,0,50,.75); }
+/* Hediye vuruşu: ilgili lejant kartı zıplar + ışık süpürmesi; uçan ikon havuzu; kenar parlaması (yalnız transform/opacity) */
+.lj { position: relative; overflow: hidden; }
+.lj.vur { animation: ljVur .6s cubic-bezier(.3,1.8,.5,1); z-index: 2; border-color: #ffe94a; box-shadow: 0 0 2.5cqw rgba(255,233,74,.85); }
+.lj.vur::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%); animation: ljSupur .6s ease-out forwards; }
+@keyframes ljVur { 0% { transform: scale(1); } 35% { transform: scale(1.18) translateY(-.6cqw); } 100% { transform: scale(1); } }
+@keyframes ljSupur { to { transform: translateX(120%); } }
+.ucan-ikon { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; opacity: 0; will-change: transform, opacity; text-align: center; white-space: nowrap; }
+.ucan-ikon b { display: block; font-size: 7cqw; line-height: 1; filter: drop-shadow(0 0 1.5cqw rgba(255,255,255,.9)) drop-shadow(0 .5cqw .4cqw rgba(0,0,0,.6)); }
+.ucan-ikon small { display: inline-block; margin-top: .3cqw; font-size: 2cqw; font-weight: 900; padding: .2cqw 1.2cqw; border-radius: 2cqw;
+  background: rgba(10,0,30,.8); border: .2cqw solid rgba(255,154,216,.8); }
+#vurus-flas { position: absolute; inset: 0; pointer-events: none; opacity: 0; will-change: opacity;
+  background: radial-gradient(ellipse at center, transparent 50%, color-mix(in srgb, var(--r, #ffe94a) 55%, transparent) 85%, var(--r, #ffe94a) 115%); }
 
 /* Olay akışı (sağ) */
 #akis { position: absolute; right: 2cqw; top: 79cqh; width: 46cqw; display: flex; flex-direction: column-reverse; gap: .8cqw; align-items: flex-end; pointer-events: none; }

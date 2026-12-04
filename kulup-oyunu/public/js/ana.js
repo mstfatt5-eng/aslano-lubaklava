@@ -19,6 +19,7 @@ import { Mudavimler } from './musteri.js';
 import { MegaGosteri } from './gosteri.js';
 import { KulupSeviye, SEVIYELER, seviyeHesapla } from './seviye.js';
 import { Taht, TAHT, patronFiyat } from './patron.js';
+import { Vurus } from './vurus.js';
 
 const URL_P = new URLSearchParams(location.search);
 const TEST = URL_P.has('test');
@@ -284,6 +285,8 @@ kir.eklenince = k => {
   ks.kullanildi = true;
   const e = kisiEtiketi(ks.kullanici, '#ff9ad8'); e.scale.set(3.6, 0.9, 1); e.position.y = 1.5; k.grup.add(e); k.etiket = e;
 };
+
+const vfx = new Vurus({ sahne, kamera, renderer, bloom, kir, parca, oyuncu: ana, gorsel: ayar.gorsel || {} }); // hediye vuruşu + uçan ikon (vurus.js)
 
 function oyuncuYakini() { const p = kulup.rastgeleBos({ x: ana.x, z: ana.z, yaricap: 3 }); return p; }
 
@@ -587,6 +590,7 @@ function hediyeGeldi(o) {
   if (!megaMi) arayuz.hediyeAfis(kullanici, `${ad} → ${ikon} ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`, aciklama);
   if (megaMi) mega.baslat(kullanici, hediye.ad || 'Hediye', toplamElmas);
   const patronOldu = taht ? patronDene(o, kullanici, toplamElmas) : false; // tahta oturan aynı anda kurye olarak koşmasın
+  vfx.hediye(etki, ikon, toplamElmas, kullanici, megaMi);
   if (ilk && !megaMi) ilkHediyeKutla(kullanici, buyuk); // mega gösteriye denk gelirse sadece mega
   if (buyuk && !megaMi) { mudavim.tezahurat(); kulup.ledKahraman(kullanici, `${hediye.ad} gönderdi!`, 'Çöp kamyonu yolda!', 14); if (!kamyonVar) S.odak = { led: true, bitis: performance.now() + 3200 }; }
 
@@ -868,6 +872,7 @@ if (TEST) {
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
   window.__oyun = { taht, patronFiyat: () => patronFiyat(S.patron, PATRON), sahneMesgul, mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun.vfx = vfx;
 }
 
 // ---------- Ses başlatma ----------
@@ -981,7 +986,7 @@ function otomatikKalite(fps) {
   }
 }
 function dongu() {
-  saat.update(); const dt = Math.min(0.05, saat.getDelta()) * TEST_HIZ, t = saat.getElapsed() * TEST_HIZ;
+  saat.update(); const dt = Math.min(0.05, saat.getDelta()) * TEST_HIZ * vfx.zamanOlcek(), t = saat.getElapsed() * TEST_HIZ;
   const simdi = performance.now();
   const vurus = Math.pow(1 - ((t * 124 / 60) % 1), 3);
 
@@ -1099,6 +1104,7 @@ function dongu() {
   kulup.guncelle(t, dt, vurus, S.mod === 'parti' || cilgin, temizlik);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.temizlik(temizlik);
   kameraGuncelle(dt, t);
+  vfx.kare();
   besteci.render();
   fpsSay++; if (t - fpsZaman > 1) { const fps = fpsSay / (t - fpsZaman); if (TEST) window.__fps = fps; fpsZaman = t; fpsSay = 0; otomatikKalite(fps); }
   requestAnimationFrame(dongu);

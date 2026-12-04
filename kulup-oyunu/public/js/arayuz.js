@@ -20,7 +20,7 @@ export class Arayuz {
     const yardimci = new Set(['robot', 'ekip']);
     const lj = $('#lejant');
     for (const h of ayar.hediyeler || []) {
-      lj.insertAdjacentHTML('beforeend', `<div class="lj ${yardimci.has(h.etki) ? 'yardim' : ''}"><span class="i">${h.ikon}</span><span class="a">${kacis(h.yazi)}</span><span class="e">${kacis(h.aciklama)}</span></div>`);
+      lj.insertAdjacentHTML('beforeend', `<div class="lj ${yardimci.has(h.etki) ? 'yardim' : ''}" data-etki="${kacis(h.etki)}"><span class="i">${h.ikon}</span><span class="a">${kacis(h.yazi)}</span><span class="e">${kacis(h.aciklama)}</span></div>`);
     }
     const b = ayar.buyukHediyeAciklama;
     if (b) lj.insertAdjacentHTML('beforeend', `<div class="lj buyuk"><span class="i">${b.ikon}</span><span class="a">${kacis(b.yazi)}</span><span class="e">${kacis(b.aciklama)}</span></div>`);
