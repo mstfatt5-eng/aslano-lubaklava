@@ -72,6 +72,20 @@
     "minElmas": 5,
     "kameraSn": 3
   },
+  "mufettis": {
+    "aktif": true,
+    "esikYuzde": 25,
+    "bekleSn": 40,
+    "hedefYuzde": 70,
+    "sureSn": 60,
+    "aralikDk": 18,
+    "ilkDk": 3,
+    "sonSansSn": 30,
+    "kapaliSn": 4.5,
+    "temizlikciHiz": 1.3,
+    "cezaKir": 5,
+    "sohbetTemizlik": 0.8
+  },
   "siradaki": {
     "aktif": true,
     "degisimSn": 6

@@ -35,6 +35,7 @@ export class Arayuz {
       '🏃 Hediye atınca <b>senin karakterin</b> içeri koşar',
       ...(ayar.ilkHediye?.aktif === false ? [] : ['🎉 İlk hediyene <b>özel karşılama</b> var!']),
       ...(ayar.patron?.aktif === false ? [] : ['👑 Patrondan <b>büyük tek hediye</b> at, tahta sen otur!']),
+      ...(ayar.mufettis?.aktif === false ? [] : ['🕵️ Müfettiş gelirse <b>🧴 Parfüm</b>, <b>🧸 Mishka</b> ya da <b>TEMİZLE</b> yaz!']),
     ];
     this.ipucuAdim = 0; this.ipucuNo = 0;
     setInterval(() => {
@@ -173,6 +174,35 @@ export class Arayuz {
       clearTimeout(this.siradakiZaman);
       this.siradakiZaman = setTimeout(() => { el.querySelector('.si-ikon').textContent = o.ikon; el.querySelector('small').textContent = o.ad; b.textContent = o.deger; el.classList.remove('degis'); }, 300);
     } else if (b.textContent !== o.deger) b.textContent = o.deger;
+  }
+
+  // Sağlık müfettişi geri sayımı: o = { kalan, temizlik, hedef, sonSans, durdu } ya da null (gizle). DOM yalnız değişince yazılır.
+  mufettis(o) {
+    const el = $('#mufettis-bar');
+    if (!o) { if (this.mfAcik) { el.classList.remove('goster', 'kritik', 'tamam'); this.mfAcik = false; this.mfMetin = null; this.mufettisKurtaran([]); } return; }
+    if (!this.mfAcik) { this.mfAcik = true; el.style.setProperty('--hedef', o.hedef + '%'); el.querySelector('.mf-hedef b').textContent = `%${o.hedef}`; el.classList.add('goster'); }
+    const s = Math.ceil(o.kalan), y = Math.round(o.temizlik), tamam = y >= o.hedef;
+    const metin = `${s}|${y}|${o.sonSans}|${o.durdu}`; if (metin === this.mfMetin) return; this.mfMetin = metin;
+    el.querySelector('.mf-sure').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    el.querySelector('.mf-ad').textContent = o.sonSans ? '⏳ SON BİR ŞANS!' : '🕵️ MÜFETTİŞ KONTROLDE';
+    el.querySelector('.mf-dolgu').style.width = Math.max(3, y) + '%';
+    el.querySelector('.mf-yazi').textContent = tamam ? `✅ %${y} TEMİZ · TUTUN!` : `%${y} → %${o.hedef} TEMİZ OLMALI!`;
+    el.classList.toggle('tamam', tamam); el.classList.toggle('kritik', s <= 10 && !tamam && !o.durdu);
+  }
+  mufettisKurtaran(adlar) {
+    const el = document.querySelector('#mufettis-bar .mf-kurtaran');
+    el.textContent = adlar.length ? '🦸 ' + adlar.join(' · ') : ''; el.classList.toggle('var', adlar.length > 0);
+  }
+  // Damga: ONAYLANDI ✅ ya da sahte KAPATILDI bandı (kısa; oyun durmaz)
+  mufettisDamga(onay, sureSn) {
+    const el = $('#muf-damga');
+    el.className = ''; void el.offsetWidth;
+    el.innerHTML = onay
+      ? '<div class="md-damga">ONAYLANDI ✅<small>Müfettiş 5 yıldız verdi!</small></div>'
+      : '<div class="md-bant b1">⚠ KAPATILDI ⚠ KAPATILDI ⚠ KAPATILDI ⚠</div><div class="md-bant b2">⚠ KAPATILDI ⚠ KAPATILDI ⚠ KAPATILDI ⚠</div><div class="md-damga">KAPATILDI<small>(şaka şaka 😅 temizlik devam!)</small></div>';
+    el.classList.add(onay ? 'onay' : 'red', 'goster');
+    clearTimeout(this.damgaZaman);
+    this.damgaZaman = setTimeout(() => { el.className = ''; el.innerHTML = ''; }, (onay ? 3.6 : sureSn) * 1000);
   }
 
   turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }

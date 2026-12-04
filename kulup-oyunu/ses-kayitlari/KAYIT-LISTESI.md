@@ -215,3 +215,23 @@ Her satırı **ayrı bir dosya** olarak kaydet ve dosya adı tablodaki **kod** o
 |---|---|
 | karanlik_01 | Eyvah elektrikler gitti! Neyse ki fenerim yanımda! |
 | karanlik_02 | Kim kapattı ışıkları? Hiçbir şey göremiyorum! |
+
+## Sağlık müfettişi
+
+| Kod | Metin |
+|---|---|
+| mufettis_geldi_01 | Eyvah! Sağlık müfettişi geldi! Bir dakikada burayı temizlemem lazım! |
+| mufettis_geldi_02 | Müfettiş kapıda! Yetmiş temiz olmazsa kulübü kapatacaklar, yardım edin! |
+| mufettis_geldi_03 | Takım elbiseli adam geldi, panosu da elinde! Parfüm, Mishka, ne varsa atın! |
+| mufettis_stres_01 | Bakmayın öyle müfettiş bey, şimdi pırıl pırıl olacak! |
+| mufettis_stres_02 | Ellerim titriyor! Sohbete temizle yazın, hep beraber yapalım! |
+| mufettis_son10_01 | Son on saniye! Hadi hadi hadi! |
+| mufettis_tesekkur_01 | Yardım geldi! Çok teşekkürler, kulübü sen kurtarıyorsun! |
+| mufettis_tesekkur_02 | İşte kahraman! Sağ ol, müfettiş şimdi görsün! |
+| mufettis_onay_01 | Onaylandı! Kulüp açık kalıyor! Kurtaranlara kocaman alkış! |
+| mufettis_onay_02 | Beş yıldız aldık! Müfettiş bey bile dans etmek istiyor! |
+| mufettis_kapandi_01 | Kapatıldı mı?! Hayır hayır, şaka yapıyor, değil mi? |
+| mufettis_kapandi_02 | Mühür vurdu! Ama bu kulüp kolay kolay kapanmaz! |
+| mufettis_sonsans_01 | Son bir şans verdi! Otuz saniye, hepimiz temizliğe! |
+| mufettis_ceza_01 | Ceza kesti, giderken de yere çöp attı! Rüşvet olarak bir gül yeter dedi! |
+| mufettis_ceza_02 | Müfettiş gitti ama ortalığı biraz daha dağıttı. Neyse, devam! |

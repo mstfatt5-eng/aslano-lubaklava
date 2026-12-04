@@ -88,6 +88,7 @@ Kaydı olmayan cümleler sadece altyazı olarak görünür, oyunu bozmaz.
 | 🦠 Pislik Canavarı | İlk 4. dakikada, sonra 12 dakikada bir pistin altından dev balçık canavarı çıkar (önce pist köpürür, yer titrer). Etrafa balçık tükürür. **Hediyeler kir yerine canavara saldırı olur**, sohbete `VUR` yazmak ve beğeni de hasar verir. 3 dakikada yenilirse en çok vuran "CANAVAR AVCISI" olarak LED ekrana çıkar ve parti başlar; yenilmezse kaçar, balçık bırakır |
 | ⚡ Elektrik kesintisi | 18–30 dakikada bir ışıklar söner, temizlikçi fenerle dolaşır; ışıklar gelince "karanlıkta biri ortalığı dağıtmış" |
 | 🎨 Işık teması | 15 dakikada bir kulübün atmosferi değişir: Neon Gece, Retro 80'ler, Buz Kulübü, Altın Gala, Zehirli Yeşil |
+| 🕵️ Sağlık Müfettişi | Kulüp uzun süre çok kirli kalırsa (40 sn boyunca %25'in altı; en az 18 dk arayla) takım elbiseli, fötr şapkalı, panolu müfettiş gelir. Üstte 60 sn geri sayım: **%70 TEMİZ OLMALI!** Müfettiş bölge bölge gezip ❌/✅ not alır, temizlikçi stresten hızlanır. İzleyiciler 🧴 Parfüm, 🧸 Mishka ve sohbete `TEMİZLE` yazarak kurtarır; kurtaranlar akışta teşekkür alır, en çok katkı veren LED ekrana "KULÜBÜ KURTARDI!" diye çıkar. Başarılırsa "ONAYLANDI ✅" damgası + kutlama; olmazsa birkaç saniyelik şaka "KAPATILDI" bandı, sonra 30 sn **son bir şans**, o da olmazsa müfettiş biraz kir bırakıp gider. Oyun hiç durmaz. Bu sırada canavar/parti/tema/kesinti bekler |
 | ⏳ Sıradaki olay | Sol tarafta küçük şerit sırayla canavara kalan süreyi, disko partisine kalan beğeniyi ve sonraki kulüp seviyesine kalan elması gösterir. Canavara 30 sn kala kırmızı yanıp söner. Elektrik kesintisi sürpriz kaldığı için gösterilmez; büyük bir olay sırasında şerit gizlenir |
 | 🧹 Temizlikçi yıldızı | Temizlikçi temizledikçe tecrübe kazanır (★2, ★3...), her yıldızda biraz hızlanır. Gün içinde kalıcıdır |
 
@@ -95,6 +96,7 @@ Kaydı olmayan cümleler sadece altyazı olarak görünür, oyunu bozmaz.
 
 - `1`–`5`: temizlikçiyi yönlendirir.
 - Canavar varken `VUR` (ya da `saldır`, `hadi`): canavara 3 hasar.
+- Müfettiş varken `TEMİZLE` (ya da `temiz`, `sil`, `kurtar`): kulüpteki bir kir biraz temizlenir, yazan kurtarıcılar listesine girer.
 - Diğer her mesaj kulüpte **konuşma balonu** olarak çıkar: yazan VİP'teyse kendi karakterinin üstünde, kuryesi içerideyse onun üstünde, değilse bardaki müdavimlerden biri söyler.
 - Komut şeridi 7 saniyede bir oyun ipuçlarıyla (VİP, seviye, canavar...) değişir, yeni gelenler oyunu anlasın diye.
 
@@ -112,6 +114,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 | `"kuryeMaks"` | Aynı anda en fazla kaç kurye (3) |
 | `"ilkHediye": { "aktif", "ledSn", "dakikadaLed", "maksKayit" }` | İlk hediye karşılaması açık mı (true), LED'de kaç sn (7), dakikada en fazla kaç LED karşılaması (3, fazlası sadece yazı), kaç kişi hatırlansın (100000) |
 | `"patron": { "aktif", "erimeDkBasina", "minElmas", "kameraSn" }` | Taht açık mı (true), patronun değeri dakikada ne kadar erir (0.1 = %10), boş tahta oturmak için en az kaç elmas (5), tahtı kapınca kamera kaç sn tahta yaklaşır (3) |
+| `"mufettis": { "aktif", "esikYuzde", "bekleSn", "hedefYuzde", "sureSn", "aralikDk", "ilkDk", "sonSansSn", "kapaliSn", "temizlikciHiz", "cezaKir", "sohbetTemizlik" }` | Müfettiş açık mı (true), temizlik bu yüzdenin (25) altında bu kadar sn (40) kalırsa gelir, hedef temizlik (%70), süre (60 sn), iki ziyaret arası en az (18 dk), açılıştan sonra en erken (3 dk), son şans süresi (30 sn, `0` = son şans yok), KAPATILDI şakası kaç sn (4.5), temizlikçinin stres hızı çarpanı (1.3), başarısızlıkta bırakılan ceza kiri (5), sohbette TEMİZLE yazınca bir kirden silinen miktar (0.8). Not: hediye yokken boşta kirlenme kulübü ~%60'ın altına indirmez, müfettişi genelde kirletici hediyeler getirir; daha sık gelsin istersen `esikYuzde`'yi yükselt (ör. 40) |
 | `"siradaki": { "aktif", "degisimSn" }` | Sıradaki olay şeridi açık mı (true), kaç saniyede bir sonraki bilgiye geçer (6) |
 | `"mudavimSayisi"` | Barda oturan müşteri sayısı (3) |
 | `"sohbetBalonlari"` | `false` yaparsan mesajlar balon olmaz |
@@ -120,7 +123,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 | `"gorsel": { "kirErime", "temizHalka" }` | Kir lekesi kenarından parlak ıslak bir sınırla erir, çöpler "pop" edip kaybolur (true); tamamen temizlenince yerde parıltı halkası çıkar (true) |
 | `"gorsel": { "ucanIkon", "vurus", "vurusFlas" }` | Hediye gelince üstteki ilgili hediye kartı zıplar, ikonu sahnede kirin düştüğü yere uçar (true); hediye vuruşu: çok kısa kare donması, ekran kenarında hediye renginde yumuşak parlama (saniyede en fazla 2), kirin düştüğü yerde şok halkası, hafif kamera/ışıma darbesi (true); parlama yoğunluğu 0–1 (1, `0` = parlama yok) |
 
-Test ekranında (TEST.bat) **🦠 Canavarı şimdi çağır**, **💬 VUR yaz** ve **👑 Tahtı kap** düğmeleri var.
+Test ekranında (TEST.bat) **🦠 Canavarı şimdi çağır**, **💬 VUR yaz**, **👑 Tahtı kap** ve **🕵️ Müfettişi şimdi çağır** düğmeleri var.
 
 ### Kamera
 

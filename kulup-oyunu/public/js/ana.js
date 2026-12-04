@@ -20,6 +20,7 @@ import { MegaGosteri } from './gosteri.js';
 import { KulupSeviye, SEVIYELER, seviyeHesapla } from './seviye.js';
 import { Taht, TAHT, patronFiyat } from './patron.js';
 import { Vurus } from './vurus.js';
+import { Mufettis } from './mufettis.js';
 
 const URL_P = new URLSearchParams(location.search);
 const TEST = URL_P.has('test');
@@ -126,6 +127,12 @@ const mudavim = new Mudavimler(sahne, kulup, { karakterSil, sayi: ayar.mudavimSa
 // Kulübün Patronu (taht): tek seferde en büyük hediyeyi atan tahta oturur
 const PATRON = { aktif: true, erimeDkBasina: 0.1, minElmas: 5, kameraSn: 3, ...(ayar.patron || {}) };
 const taht = PATRON.aktif ? new Taht(sahne, kulup, { karakterSil, parca, ayar: PATRON }) : null;
+// Sağlık Müfettişi: kulüp uzun süre çok kirli kalınca gelir, süre içinde hedef temizlik istenir
+const MUF = {
+  aktif: true, esikYuzde: 25, bekleSn: 40, hedefYuzde: 70, sureSn: 60, aralikDk: 18, ilkDk: 3, sonSansSn: 30,
+  kapaliSn: 4.5, erkenOnaySn: 4, temizlikciHiz: 1.3, cezaKir: 5, sohbetTemizlik: 0.8, model: 'mini_male_c', ...(ayar.mufettis || {}),
+};
+const mufettis = MUF.aktif ? new Mufettis(sahne, kulup, { karakterSil, parca, model: MUF.model }) : null;
 
 // Kulüp seviyesi (günün toplam elmasıyla yükselen kalıcı süslemeler)
 const seviye = new KulupSeviye(sahne, kulup, parca);
@@ -167,6 +174,7 @@ const mega = new MegaGosteri({
 });
 setTimeout(() => mega.isit(), 2500);
 if (taht) setTimeout(() => taht.isit(renderer, kamera), 2000);
+if (mufettis) setTimeout(() => mufettis.isit(renderer, kamera), 2200);
 
 // Temizlikçi de kir kalmayınca canavara su sıkar (birikince "-3 Temizlikçi" yazar)
 let temizlikciBirikim = 0;
@@ -194,7 +202,7 @@ const S = {
 // Sahnede büyük bir olay var mı? Periyodik etkinlikler (VİP çekimi, tema, kesinti, yeni olaylar) bu varken bekler.
 // odak:false → kısa kamera odaklarını (donut, içki vb.) yok say.
 function sahneMesgul({ odak = true } = {}) {
-  return !!(canavar.aktif || kamyonVar || S.mod === 'parti' || mega.calisiyor || S.karanlik || (odak && S.odak));
+  return !!(canavar.aktif || kamyonVar || S.mod === 'parti' || mega.calisiyor || S.karanlik || S.muf || (odak && S.odak));
 }
 const HEDIYE_SES = { yaprak: 'yaprak', pasta: 'pasta', donut: 'donut', icki: 'icki', robot: 'robot', ekip: 'ekip', konfeti: 'konfeti', kamyon: 'buyuk' };
 
@@ -589,6 +597,7 @@ function hediyeGeldi(o) {
   const megaMi = ayar.megaGosteri !== false && toplamElmas >= (ayar.megaHediyeMinElmas ?? 1000);
   if (!megaMi) arayuz.hediyeAfis(kullanici, `${ad} → ${ikon} ${hediye.ad}${adet > 1 ? ' x' + adet : ''}`, aciklama);
   if (megaMi) mega.baslat(kullanici, hediye.ad || 'Hediye', toplamElmas);
+  if (S.muf?.asama === 'kontrol' && (etki === 'robot' || etki === 'ekip')) kurtaranEkle(kullanici, toplamElmas, ikon);
   const patronOldu = taht ? patronDene(o, kullanici, toplamElmas) : false; // tahta oturan aynı anda kurye olarak koşmasın
   vfx.hediye(etki, ikon, toplamElmas, kullanici, megaMi);
   if (ilk && !megaMi) ilkHediyeKutla(kullanici, buyuk); // mega gösteriye denk gelirse sadece mega
@@ -675,6 +684,125 @@ function patronYukle(p) { // sunucudan (bağlanınca): mevcut patron törensiz o
   if (!p && S.patron?.yerel) return; // klavye testiyle oturan patronu sunucunun boş cevabı silmesin
   S.patron = p || null;
   if (p) taht.oturt(p, false); else taht.indir(false);
+}
+
+// ---------- Sağlık Müfettişi Baskını ----------
+// Temizlik uzun süre (MUF.bekleSn) %MUF.esikYuzde altında kalırsa müfettiş gelir: MUF.sureSn içinde %MUF.hedefYuzde temizlik ister.
+// İzleyiciler yardım hediyeleri (robot/ekip) ve sohbete TEMİZLE yazarak kurtarır. Oyun asla durmaz: başarısızlık sadece kısa bir şaka.
+S.muf = null; S.mufPis = 0; S.sonMufettis = performance.now() - (MUF.aralikDk - MUF.ilkDk) * 60000;
+const MUF_KISI = { ad: 'Müfettiş' }; // akış/afiş avatarı (emoji ilk harf olarak bozuk çıkıyordu)
+function mufettisBaslat(zorla = false) {
+  if (!mufettis || S.muf) return false;
+  if (!zorla && sahneMesgul()) return false;
+  if (S.mod === 'parti') partiBitir(true);
+  if (zorla && kir.toplam() < 32 * (1 - MUF.esikYuzde / 100)) { // test: önce kulübü yeterince kirlet
+    const p = kulup.rastgeleBos(BOLGELER.pist);
+    for (let i = 0; i < 9; i++) { const q = kulup.rastgeleBos(i < 4 ? { x: p.x, z: p.z, yaricap: 4 } : null); kir.ekle(sec(['poset', 'icki', 'cop', 'pasta']), q.x, q.z, { dus: true, gecikme: i * 0.1, olcek: 1.05 }); }
+  }
+  if (!mufettis.gir()) return false;
+  S.muf = { asama: 'giris', kalan: MUF.sureSn, sure: MUF.sureSn, kurtaranlar: new Map(), sohbet: new Map(), sonSans: false, iyiSure: 0, t: 0, stres: 4, sonAkis: 0, son10: false };
+  S.mufPis = 0;
+  S.odak = { x: 0, z: 12, bitis: performance.now() + 3000 };
+  arayuz.hediyeAfis(MUF_KISI, '🕵️ SAĞLIK MÜFETTİŞİ GELDİ!', `${MUF.sureSn} SN İÇİNDE %${MUF.hedefYuzde} TEMİZ OLMALI!`);
+  arayuz.akis(MUF_KISI, '🕵️ Müfettiş geldi! 🧴 Parfüm · 🧸 Mishka · TEMİZLE yaz!');
+  ses.efekt('korna'); ses.konus('mufettis_geldi', 6, 10); tepki('😱', 3, true); S.sarsinti = Math.max(S.sarsinti, 0.2);
+  return true;
+}
+// Kurtaran izleyici: puan = elmas (hediye) ya da 1 (sohbet). Hediyede her seferinde, sohbette kişi başına bir kez teşekkür.
+function kurtaranEkle(k, puan, ikon) {
+  const m = S.muf; if (!m || !k?.ad) return;
+  const anahtar = String(k.id || k.ad), v = m.kurtaranlar.get(anahtar);
+  if (v) v.puan += puan; else if (m.kurtaranlar.size < 200) m.kurtaranlar.set(anahtar, { k, puan });
+  const simdi = performance.now();
+  if (ikon !== '💬') { arayuz.akis(k, `🦸 ${k.ad} ${ikon} ile kulübü kurtarıyor!`); tepki('🥹', 2, true); ses.konus('mufettis_tesekkur', 4, 6); }
+  else if (!v && simdi - m.sonAkis > 2500) { m.sonAkis = simdi; arayuz.akis(k, `🙏 ${k.ad} temizliğe yardım ediyor!`); }
+  arayuz.mufettisKurtaran([...m.kurtaranlar.values()].sort((a, b) => b.puan - a.puan).slice(0, 3).map(x => x.k.ad));
+}
+const mufKopuk = new THREE.Color(0x9ff3ff);
+function mufettisSohbet(k) { // sohbete TEMİZLE: rastgele bir kir biraz temizlenir (kişi başına 1.5 sn'de bir)
+  const m = S.muf, anahtar = String(k?.id || k?.ad || '?'), simdi = performance.now();
+  if (simdi - (m.sohbet.get(anahtar) || 0) < 1500) return;
+  if (m.sohbet.size > 300) m.sohbet.clear();
+  m.sohbet.set(anahtar, simdi); katilimciEkle(k);
+  const adaylar = kir.liste.filter(x => !x.dusuyor && x.hp > 0);
+  if (adaylar.length) {
+    const x = sec(adaylar);
+    parca.patlama(x.x, 0.5, x.z, mufKopuk, 16, 2.5, 0.8, 3); ses.efekt('parlama');
+    kir.temizle(x, MUF.sohbetTemizlik);
+  }
+  kurtaranEkle(k, 1, '💬');
+}
+function mufettisSonuc(basari) {
+  const m = S.muf; m.asama = 'damga'; m.t = 0; m.basari = basari;
+  mufettis.damgala(basari); arayuz.mufettisDamga(basari, MUF.kapaliSn);
+  S.odak = { x: mufettis.x, z: mufettis.z, bitis: performance.now() + 3200 };
+  ses.efekt('vur'); setTimeout(() => ses.efekt('gurultu'), 120); S.sarsinti = Math.max(S.sarsinti, 0.45);
+  const liste = [...m.kurtaranlar.values()].sort((a, b) => b.puan - a.puan);
+  if (basari) {
+    havaiFisek(6); mudavim.tezahurat(); tepki('😎', 3.5, true); setTimeout(() => ses.efekt('yardim'), 300);
+    for (let i = 0; i < 90; i++) parca.yay(mufettis.x + rnd(-3, 3), rnd(5, 7), mufettis.z + rnd(-3, 3), rnd(-1, 1), rnd(-1, 0.5), rnd(-1, 1), new THREE.Color().setHSL(Math.random(), 1, 0.6), 3, 1.5);
+    if (liste[0]) {
+      kulup.ledKahraman(liste[0].k, 'KULÜBÜ KURTARDI!', 'Müfettiş onayladı ✅', 10, '🦸 KURTARICI');
+      arayuz.akis(liste[0].k, `✅ ONAYLANDI! Kurtarıcı: ${liste[0].k.ad}`);
+      for (const x of liste.slice(1, 3)) arayuz.akis(x.k, `🙏 Teşekkürler ${x.k.ad}!`);
+    } else arayuz.akis({ ad: '🧹' }, '✅ ONAYLANDI! Temizlikçi tek başına yetişti!');
+    ses.konus('mufettis_onay', 6, 10);
+  } else {
+    m.kirmizi = true; tepki('😭', 3.5, true);
+    arayuz.akis(MUF_KISI, m.sonSans || !(MUF.sonSansSn > 0) ? '🚫 KAPATILDI! (şaka şaka 😅)' : '🚫 KAPATILDI?! Müfettiş son bir şans veriyor...');
+    if (liste.length) arayuz.akis(liste[0].k, `🙏 ${liste.map(x => x.k.ad).slice(0, 3).join(', ')}: çabanız için sağ olun!`);
+    ses.konus('mufettis_kapandi', 6, 10);
+  }
+}
+function mufettisGuncelle(dt, t, simdi, temizlik) {
+  const m = S.muf;
+  if (!m) { // tetik: uzun süre çok kirli
+    if (S.mod === 'normal' && temizlik < MUF.esikYuzde) S.mufPis += dt; else S.mufPis = Math.max(0, S.mufPis - dt * 2);
+    const canavarYakin = CAN_AYAR.aktif && S.canavarZaman - simdi < (MUF.sureSn + MUF.sonSansSn + 25) * 1000;
+    if (S.mufPis >= MUF.bekleSn && simdi - S.sonMufettis > MUF.aralikDk * 60000 && !canavarYakin && !sahneMesgul()) mufettisBaslat();
+    return;
+  }
+  const kirliMi = (x, z) => kir.yakindakiler(x, z, 3.2)[0];
+  const sonuc = mufettis.kare(dt, t, kirliMi);
+  m.t += dt;
+  if (m.asama === 'giris') {
+    if (m.t > 2.5 && (!mufettis.ajan?.yolNoktalari.length || m.t > 7)) { m.asama = 'kontrol'; mufettis.gez(); }
+  }
+  if (m.asama === 'giris' || m.asama === 'kontrol') {
+    const durakla = canavar.aktif || mega.calisiyor || S.karanlik; // büyük olay sırasında süre işlemez
+    if (!durakla) m.kalan = Math.max(0, m.kalan - dt);
+    m.iyiSure = temizlik >= MUF.hedefYuzde ? m.iyiSure + dt : 0;
+    if (m.asama === 'kontrol') {
+      m.stres -= dt;
+      if (m.stres <= 0) { m.stres = rnd(6, 9); tepki(sec(['😰', '😓', '😬', '🫣', '🥵']), 2); }
+      if (m.kalan <= 10 && !m.son10) { m.son10 = true; ses.konus('mufettis_son10', 5, 5); ses.efekt('ding'); }
+      if (m.iyiSure >= MUF.erkenOnaySn && m.sure - m.kalan > 8) mufettisSonuc(true);
+      else if (m.kalan <= 0) mufettisSonuc(temizlik >= MUF.hedefYuzde);
+      else if (m.t > 12 && Math.floor(m.t / 15) !== Math.floor((m.t - dt) / 15)) ses.konus('mufettis_stres', 2, 6);
+    }
+  } else if (m.asama === 'damga') {
+    if (m.basari ? m.t > 4 : m.t > MUF.kapaliSn) {
+      m.kirmizi = false;
+      if (!m.basari && !m.sonSans && MUF.sonSansSn > 0) { // son bir şans: süre yeniden başlar
+        m.sonSans = true; m.asama = 'kontrol'; m.kalan = m.sure = MUF.sonSansSn; m.iyiSure = 0; m.son10 = MUF.sonSansSn <= 10; m.t = 0;
+        mufettis.gez();
+        arayuz.hediyeAfis(MUF_KISI, '⏳ SON BİR ŞANS!', `${MUF.sonSansSn} SN · %${MUF.hedefYuzde} TEMİZ OLMALI!`);
+        ses.konus('mufettis_sonsans', 6, 8); ses.efekt('korna'); tepki('🙏', 2.5, true);
+      } else {
+        if (!m.basari) { // ceza: müfettiş giderken biraz daha kir bırakır, espriyle çıkar
+          kirSac(() => sec(['cop', 'cop', 'poset', 'konfeti']), { x: mufettis.x, z: mufettis.z, yaricap: 4 }, Math.max(0, MUF.cezaKir | 0), { olcek: 0.75, aralik: 0.25 });
+          arayuz.akis(MUF_KISI, '🧾 Müfettiş ceza kesti! (Rüşvet olarak 1 Gül yeter 😅)');
+          ses.konus('mufettis_ceza', 5, 8);
+        }
+        m.asama = 'cikis'; mufettis.cik();
+      }
+    }
+  }
+  if (sonuc === 'cikti' || (m.asama === 'cikis' && !mufettis.aktif)) { S.muf = null; S.sonMufettis = simdi; S.mufPis = 0; arayuz.mufettis(null); return; }
+  if (simdi - (m.uiZaman || 0) > 200) {
+    m.uiZaman = simdi;
+    arayuz.mufettis(m.asama === 'cikis' ? null : { kalan: m.kalan, temizlik, hedef: MUF.hedefYuzde, sonSans: m.sonSans, durdu: m.asama === 'damga' });
+  }
 }
 
 // ---------- İlk hediye karşılaması: hayatında ilk kez hediye atan "YENİ DESTEKÇİ" ----------
@@ -776,6 +904,7 @@ function sohbet(o) {
     if (simdi - (S.sohbetVurus.get(kim) || 0) > 1500) { S.sohbetVurus.set(kim, simdi); katilimciEkle(o.kullanici); canavaraAt(o.kullanici, 3, 0.6); }
     return;
   }
+  if (S.muf?.asama === 'kontrol' && /^(temizle|temizleyin|temiz|sil|supur|kurtar|t)\b/.test(msg)) { mufettisSohbet(o.kullanici); return; }
   const bolgeAd = komutlar[msg] || komutlar[msg.split(/\s+/)[0]];
   if (!bolgeAd || !BOLGELER[bolgeAd]) { sohbetBalonu(o); return; }
   const simdi = performance.now();
@@ -825,6 +954,7 @@ function olay(o) {
     case 'sohbet': sohbet(o); break;
     case 'begeni': begeni(o); break;
     case 'canavar': if (o.test) canavarBaslat(); break;
+    case 'mufettis': if (o.test) mufettisBaslat(true); break;
     case 'patron': if (taht) patronYukle(o.patron); break;
     case 'skor': kulup.skorAyarla(o.liste || []); vip?.guncelle(o.liste || []); if (o.toplam != null) seviyeGuncelle(o.toplam); break;
     case 'takip': havaiFisek(2); tepki('❤️'); katilimciEkle(o.kullanici); arayuz.akis(o.kullanici, `➕ ${o.kullanici?.ad} takip etti`); ses.konus('takip', 3, 6); ses.efekt('ding'); break;
@@ -869,9 +999,11 @@ if (TEST) {
       let k; do k = sahteKisi(); while (S.patron && k.id === S.patron.id);
       olay({ tur: 'hediye', kullanici: k, hediye: { ad: 'Taç', elmas: patronFiyat(S.patron, PATRON), adet: 1 } });
     }
+    if (e.key === 'h') mufettisBaslat(true); // müfettiş testi: kulübü kirletip müfettişi hemen çağırır
+    if (e.key === 'u') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: 'temizle' });
     if (e.key === 'c') S.yakin = ((S.yakin || 0) + 1) % 4;
   });
-  window.__oyun = { taht, patronFiyat: () => patronFiyat(S.patron, PATRON), sahneMesgul, mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
+  window.__oyun = { taht, mufettis, mufettisBaslat, MUF, patronFiyat: () => patronFiyat(S.patron, PATRON), sahneMesgul, mega, elektrikKes, mudavim, tepki, kuryeler, seviye, seviyeGuncelle, canavar, canavarBaslat, vip, BOSTA_OLAYLAR, misafirler, olay, kir, S, ana, kulup, renderer, partiBaslat, partiBitir, dansçilar, yardimcilar };
   window.__oyun.vfx = vfx;
 }
 
@@ -992,7 +1124,7 @@ function dongu() {
 
   // Turbo
   const cilgin = simdi < (S.cilginBitis || 0);
-  const turbo = simdi < S.turboBitis; ana.carpan = turbo ? 1.8 : cilgin ? 1.5 : 1; arayuz.turbo(turbo);
+  const turbo = simdi < S.turboBitis; ana.carpan = (turbo ? 1.8 : cilgin ? 1.5 : 1) * (S.muf?.asama === 'kontrol' ? MUF.temizlikciHiz : 1); arayuz.turbo(turbo);
   if (S.cilginGosterilen !== cilgin || (cilgin && (!fpsZaman || t - fpsZaman > 0.25))) { S.cilginGosterilen = cilgin; arayuz.cilgin(cilgin, (S.cilginBitis - simdi) / 1000); if (!cilgin && S.mod !== 'parti') ses.setParti(false); }
 
   // Kir & temizlik
@@ -1002,13 +1134,13 @@ function dongu() {
   const temizlik = Math.max(0, Math.min(100, 100 * (1 - toplam / 32)));
 
   // Beğeni hedefi dolduysa: sihirli temizlik + disko partisi
-  if (S.hedefBekliyor && S.mod === 'normal' && !kamyonVar) {
+  if (S.hedefBekliyor && S.mod === 'normal' && !kamyonVar && !S.muf) {
     S.hedefBekliyor = false; S.hedefBegeni = 0; arayuz.begeniHedef(0, ayar.begeniHedefi ?? 1000);
     for (const k of kir.liste) parca.patlama(k.x, 0.4, k.z, new THREE.Color().setHSL(Math.random(), 1, 0.6), 25, 4);
     kir.hepsiniSil(); partiBaslat();
   }
   // Parti
-  if (S.mod === 'normal' && toplam < 0.05 && !kamyonVar && !canavar.aktif && yardimcilar.length === 0 &&
+  if (S.mod === 'normal' && toplam < 0.05 && !kamyonVar && !canavar.aktif && !S.muf && yardimcilar.length === 0 &&
       (S.tepeKir >= 8 || simdi - S.sonParti > 8 * 60 * 1000)) partiBaslat();
   if (S.mod === 'parti') {
     if (simdi > S.partiBitis) partiBitir();
@@ -1055,6 +1187,7 @@ function dongu() {
   if (simdi - (S.siradakiZaman || 0) > 1000) { S.siradakiZaman = simdi; siradakiGuncelle(simdi); }
   canavar.kare(dt, t, ana); mega.kare(dt, t);
   if (taht) { taht.kare(dt, t); patronIsle(simdi); }
+  if (mufettis) mufettisGuncelle(dt, t, simdi, temizlik);
   seviye.kare(dt, t, vurus, S.mod === 'parti' || simdi < (S.cilginBitis || 0)); mudavim.kare(dt, t);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);
 
@@ -1102,6 +1235,11 @@ function dongu() {
 
   parca.guncelle(dt);
   kulup.guncelle(t, dt, vurus, S.mod === 'parti' || cilgin, temizlik);
+  if (S.muf?.kirmizi) { // "KAPATILDI" anı: renkli ışıklar kırmızı yanıp söner (tema rengi sonra kendiliğinden geri gelir)
+    const y = 0.55 + 0.45 * (Math.sin(t * 9) > 0 ? 1 : 0);
+    for (const p of kulup.renkliIsiklar) p.color.setRGB(y, 0.03, 0.06);
+    for (const h of kulup.huzmeler) h.mat.color.setRGB(1, 0.08, 0.1);
+  }
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.temizlik(temizlik);
   kameraGuncelle(dt, t);
   vfx.kare();
