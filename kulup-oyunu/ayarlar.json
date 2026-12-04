@@ -66,6 +66,10 @@
     "dakikadaLed": 3,
     "maksKayit": 100000
   },
+  "siradaki": {
+    "aktif": true,
+    "degisimSn": 6
+  },
   "partiSuresiSn": 25,
   "kalite": "yuksek"
 }

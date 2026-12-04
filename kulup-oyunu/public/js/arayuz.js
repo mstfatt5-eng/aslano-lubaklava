@@ -160,5 +160,19 @@ export class Arayuz {
     el.classList.remove('goster'); void el.offsetWidth; el.classList.add('goster');
   }
 
+  // Sıradaki olay şeridi: o = { ikon, ad, deger, acil } ya da null (gizle). DOM yalnız değişince güncellenir.
+  siradaki(o) {
+    const el = $('#siradaki');
+    el.classList.toggle('goster', !!o);
+    if (!o) { this.siradakiAd = null; return; }
+    el.classList.toggle('acil', !!o.acil);
+    const b = el.querySelector('b');
+    if (this.siradakiAd !== o.ad) { // olay değişti: kısa geçiş, yazılar görünmezken değişir
+      this.siradakiAd = o.ad; el.classList.add('degis');
+      clearTimeout(this.siradakiZaman);
+      this.siradakiZaman = setTimeout(() => { el.querySelector('.si-ikon').textContent = o.ikon; el.querySelector('small').textContent = o.ad; b.textContent = o.deger; el.classList.remove('degis'); }, 300);
+    } else if (b.textContent !== o.deger) b.textContent = o.deger;
+  }
+
   turbo(aktif) { $('#turbo').classList.toggle('aktif', aktif); }
 }

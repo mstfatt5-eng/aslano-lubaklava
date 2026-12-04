@@ -127,7 +127,7 @@ const seviye = new KulupSeviye(sahne, kulup, parca);
 seviye.patlat = t => ses.efekt(t);
 let seviyeIlk = true, seviyeZamanlayici = null;
 function seviyeGuncelle(toplam) {
-  const yeni = seviyeHesapla(toplam);
+  const yeni = seviyeHesapla(toplam); S.seviyeToplam = toplam;
   const atladi = !seviyeIlk && yeni > seviye.seviye;
   seviye.ayarla(Math.max(yeni, seviye.seviye));
   arayuz.seviye(seviye.seviye, toplam, SEVIYELER[seviye.seviye], SEVIYELER[seviye.seviye + 1], atladi);
@@ -598,6 +598,24 @@ function hediyeGeldi(o) {
 
   hediyeSonu(buyuk, etki);
 }
+// ---------- Sıradaki olay şeridi (canavar, beğeni partisi, kulüp seviyesi; elektrik kesintisi sürpriz kalır) ----------
+const SIRA = { aktif: true, degisimSn: 6, ...(ayar.siradaki || {}) };
+function siradakiGuncelle(simdi) {
+  if (!SIRA.aktif || sahneMesgul({ odak: false })) return arayuz.siradaki(null);
+  const liste = [];
+  if (CAN_AYAR.aktif) {
+    const sn = Math.max(0, Math.ceil((S.canavarZaman - simdi) / 1000));
+    liste.push({ ikon: '🦠', ad: 'CANAVAR', deger: sn > 0 ? `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, '0')}` : 'GELİYOR!', acil: sn <= 30 });
+  }
+  const hedef = ayar.begeniHedefi ?? 1000;
+  if (hedef > 0 && !S.hedefBekliyor) liste.push({ ikon: '🪩', ad: 'PARTİYE', deger: `${Math.max(0, hedef - S.hedefBegeni)} ❤️` });
+  const sonraki = SEVIYELER[seviye.seviye + 1];
+  if (sonraki && S.seviyeToplam != null) liste.push({ ikon: '⭐', ad: `SEVİYE ${seviye.seviye + 2} İÇİN`, deger: `${Math.max(1, sonraki.esik - S.seviyeToplam)} 💎` });
+  if (!liste.length) return arayuz.siradaki(null);
+  const acil = liste.find(x => x.acil); // canavar son 30 sn: sabit kalır, yanıp söner
+  arayuz.siradaki(acil || liste[Math.floor(simdi / (SIRA.degisimSn * 1000)) % liste.length]);
+}
+
 // ---------- İlk hediye karşılaması: hayatında ilk kez hediye atan "YENİ DESTEKÇİ" ----------
 const ILK = { aktif: true, ledSn: 7, dakikadaLed: 3, ...(ayar.ilkHediye || {}) };
 S.ilkKuyruk = []; S.ilkLedZaman = [];
@@ -780,6 +798,7 @@ if (TEST) {
     if (e.key === 'v') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: 'vur' });
     if (e.key === 'm') olay({ tur: 'sohbet', kullanici: sahteKisi(), mesaj: sec(['selam herkese', 'temizlikçi çok hızlı olmuş 😂', 'kulübü dağıtalım mı arkadaşlar', 'canavar ne zaman geliyor', 'iyi yayınlar kolay gelsin bu arada müzik çok güzel'] ) });
     if (e.key === 'k') elektrikKes();
+    if (e.key === 'n') S.canavarZaman = performance.now() + 25000; // sıradaki şeridi: canavar 25 sn sonra
     if (e.key === 'i') olay({ tur: 'hediye', ilkHediye: true, kullanici: sahteKisi(), hediye: { ad: 'Rose', elmas: 1, adet: 1 } });
     if (e.key === '9') olay({ tur: 'hediye', kullanici: sahteKisi(), hediye: { ad: 'Universe', elmas: 34999, adet: 1 } });
     if (e.key === 'p') { kir.hepsiniSil(); S.tepeKir = 10; }
@@ -911,6 +930,7 @@ function dongu() {
     if (kalan <= 0) { S.canavarUyari = false; canavarBaslat(); }
   }
   if (S.ilkKuyruk.length) ilkKuyrukIsle(simdi);
+  if (simdi - (S.siradakiZaman || 0) > 1000) { S.siradakiZaman = simdi; siradakiGuncelle(simdi); }
   canavar.kare(dt, t, ana); mega.kare(dt, t);
   seviye.kare(dt, t, vurus, S.mod === 'parti' || simdi < (S.cilginBitis || 0)); mudavim.kare(dt, t);
   if (!fpsZaman || t - fpsZaman > 0.25) arayuz.canavar(canavar);

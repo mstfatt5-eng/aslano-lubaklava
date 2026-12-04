@@ -86,6 +86,20 @@ body { display: flex; align-items: center; justify-content: center;
 #komut-yardim { transition: opacity .3s, transform .3s; }
 #komut-yardim.degis { opacity: 0; transform: translateY(-1cqh); }
 
+/* Sıradaki olay geri sayımı (sol, LED ekranın yanında) */
+#siradaki { position: absolute; left: 2cqw; top: 39.5cqh; max-width: 24cqw; display: flex; align-items: center; gap: 1.2cqw;
+  padding: .8cqw 2cqw .8cqw 1.2cqw; border-radius: 3cqw; background: rgba(10,0,30,.8); border: .3cqw solid rgba(0,229,255,.7);
+  box-shadow: 0 0 1.8cqw rgba(0,229,255,.35); pointer-events: none; opacity: 0; transform: translateX(-4cqw); transition: opacity .4s, transform .4s; }
+#siradaki.goster { opacity: 1; transform: none; }
+#siradaki.degis { opacity: 0; transform: translateY(-1cqh); }
+#siradaki .si-ikon { font-size: 4.4cqw; line-height: 1; flex: none; }
+#siradaki div { line-height: 1.05; min-width: 0; }
+#siradaki small { display: block; font-family: var(--metin); font-weight: 900; font-size: 1.8cqw; color: #9ff3ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#siradaki b { display: block; font-family: var(--baslik); font-weight: 400; font-size: 2.9cqw; color: #ffe94a; white-space: nowrap; text-shadow: 0 .3cqw 0 #000; }
+#siradaki.acil { border-color: #ff2b4a; box-shadow: 0 0 2.5cqw rgba(255,40,70,.8); animation: siAcil .5s infinite alternate; }
+#siradaki.acil b { color: #ff7a8a; }
+@keyframes siAcil { from { background: rgba(10,0,30,.8); } to { background: rgba(110,0,25,.85); } }
+
 #turbo { font-family: var(--baslik); position: absolute; left: 3cqw; top: 47cqh; font-size: 5cqw; color: #ffe94a; opacity: 0; pointer-events: none;
   text-shadow: 0 0 2cqw #ffb700, 0 .4cqw 0 #000; }
 #turbo.aktif { opacity: 1; animation: titre .25s infinite alternate; }

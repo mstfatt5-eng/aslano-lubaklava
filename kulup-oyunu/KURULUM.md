@@ -87,6 +87,7 @@ Kaydı olmayan cümleler sadece altyazı olarak görünür, oyunu bozmaz.
 | 🦠 Pislik Canavarı | İlk 4. dakikada, sonra 12 dakikada bir pistin altından dev balçık canavarı çıkar (önce pist köpürür, yer titrer). Etrafa balçık tükürür. **Hediyeler kir yerine canavara saldırı olur**, sohbete `VUR` yazmak ve beğeni de hasar verir. 3 dakikada yenilirse en çok vuran "CANAVAR AVCISI" olarak LED ekrana çıkar ve parti başlar; yenilmezse kaçar, balçık bırakır |
 | ⚡ Elektrik kesintisi | 18–30 dakikada bir ışıklar söner, temizlikçi fenerle dolaşır; ışıklar gelince "karanlıkta biri ortalığı dağıtmış" |
 | 🎨 Işık teması | 15 dakikada bir kulübün atmosferi değişir: Neon Gece, Retro 80'ler, Buz Kulübü, Altın Gala, Zehirli Yeşil |
+| ⏳ Sıradaki olay | Sol tarafta küçük şerit sırayla canavara kalan süreyi, disko partisine kalan beğeniyi ve sonraki kulüp seviyesine kalan elması gösterir. Canavara 30 sn kala kırmızı yanıp söner. Elektrik kesintisi sürpriz kaldığı için gösterilmez; büyük bir olay sırasında şerit gizlenir |
 | 🧹 Temizlikçi yıldızı | Temizlikçi temizledikçe tecrübe kazanır (★2, ★3...), her yıldızda biraz hızlanır. Gün içinde kalıcıdır |
 
 ### Sohbet
@@ -109,6 +110,7 @@ hediye eşiği, parti süresi, konuşma aralıkları, müzik sesi, beğeni hedef
 | `"elektrikKesintisi"` | `false` yaparsan kesinti olmaz |
 | `"kuryeMaks"` | Aynı anda en fazla kaç kurye (3) |
 | `"ilkHediye": { "aktif", "ledSn", "dakikadaLed", "maksKayit" }` | İlk hediye karşılaması açık mı (true), LED'de kaç sn (7), dakikada en fazla kaç LED karşılaması (3, fazlası sadece yazı), kaç kişi hatırlansın (100000) |
+| `"siradaki": { "aktif", "degisimSn" }` | Sıradaki olay şeridi açık mı (true), kaç saniyede bir sonraki bilgiye geçer (6) |
 | `"mudavimSayisi"` | Barda oturan müşteri sayısı (3) |
 | `"sohbetBalonlari"` | `false` yaparsan mesajlar balon olmaz |
 | `"vipCekimMinSn"`, `"vipCekimMaxSn"` | Kamera VİP'e ne sıklıkla gider (90–140 sn) |
