@@ -599,7 +599,7 @@ function hediyeGeldi(o) {
   hediyeSonu(buyuk, etki);
 }
 // ---------- Sıradaki olay şeridi (canavar, beğeni partisi, kulüp seviyesi; elektrik kesintisi sürpriz kalır) ----------
-const SIRA = { aktif: true, degisimSn: 6, ...(ayar.siradaki || {}) };
+const SIRA = { aktif: true, degisimSn: 6, ...(ayar.siradaki || {}) }; SIRA.degisimSn = Math.max(1, +SIRA.degisimSn || 6);
 function siradakiGuncelle(simdi) {
   if (!SIRA.aktif || sahneMesgul({ odak: false })) return arayuz.siradaki(null);
   const liste = [];
@@ -631,7 +631,7 @@ function ilkHediyeKutla(k, buyuk) {
 function ilkKuyrukIsle(simdi) {
   S.ilkKuyruk = S.ilkKuyruk.filter(x => x.son > simdi);
   const lm = kulup.ledMod;
-  if (!S.ilkKuyruk.length || mega.calisiyor || S.mod === 'parti' || (lm.tur !== 'normal' && simdi < lm.bitis)) return;
+  if (!S.ilkKuyruk.length || mega.calisiyor || S.karanlik || S.mod === 'parti' || (lm.tur !== 'normal' && simdi < lm.bitis)) return;
   const { k } = S.ilkKuyruk.shift();
   kulup.ledKahraman(k, 'İLK HEDİYESİ!', 'Kulübe hoş geldin!', ILK.ledSn, 'YENİ DESTEKÇİ');
   mudavim.tezahurat(); havaiFisek(2); tepki('🥳', 2.5, true);
